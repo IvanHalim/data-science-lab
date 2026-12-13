@@ -1,0 +1,10 @@
+{
+  "kind": "synthetic",
+  "generator": "data_science_lab.demo.generate_demo",
+  "version": "0.1.0",
+  "seed": 42,
+  "n_stores": 12,
+  "train_days": 730,
+  "horizon_days": 42,
+  "description": "Artificial weekly/annual seasonality, trend, promotions, noise, closures and missing observations. No real Rossmann records."
+}

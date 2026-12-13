@@ -1,0 +1,28 @@
+{
+  "source": "SYNTHETIC DEMO \u2014 generated data, not Rossmann observations",
+  "train_rows": 8745,
+  "test_rows": 504,
+  "train_stores": 12,
+  "train_start": "2013-01-01",
+  "train_end": "2014-12-31",
+  "test_start": "2015-01-01",
+  "test_end": "2015-02-11",
+  "zero_sales_rows": 1330,
+  "open_with_zero_sales": 0,
+  "missing_open_train": 0,
+  "missing_open_test": 3,
+  "missing_by_column_train": {
+    "CompetitionDistance": 1460,
+    "Promo2SinceWeek": 4365,
+    "Promo2SinceYear": 4365,
+    "PromoInterval": 4365
+  },
+  "stores_with_missing_dates": [
+    {
+      "Store": 3,
+      "missing_dates_within_observed_span": 15
+    }
+  ],
+  "unseen_test_stores": [],
+  "policy": "Missing Open is assumed open with a missingness flag; known closures predict zero. Customers is never a feature."
+}

@@ -1,0 +1,14 @@
+{
+  "selected_model": "ridge",
+  "rmspe": 0.08630635955298648,
+  "mae": 529.2129445361527,
+  "rmse": 784.9389366160411,
+  "bias": -44.49792190128624,
+  "wape": 0.070620907566489,
+  "n_rows": 504,
+  "n_positive": 408,
+  "empirical_band_positive_sales_coverage": 0.8799019607843137,
+  "empirical_band_average_width": 2054.326839804641,
+  "band_nominal_level": 0.9,
+  "band_method": "Pooled selected-model OOF relative residuals; exploratory, no coverage guarantee."
+}

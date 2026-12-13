@@ -10,8 +10,66 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
-from .config import MODEL_NAMES, ExperimentConfig
+from .config import MODEL_NAMES, PARAMETERS, ExperimentConfig
 from .features import CATEGORICAL, make_features
+
+
+def make_pipeline(X, family, params, seed, *, n_jobs=1, quantile=None):
+    """Return a fresh estimator and preprocessing pipeline for one allowed fitting sample."""
+    if (
+        family not in ("ridge", "random_forest", "hist_boosting")
+        or set(params) - PARAMETERS[family]
+    ):
+        raise ValueError(f"Unsupported family or parameters for {family}: {params}")
+    numeric = [c for c in X if c not in CATEGORICAL]
+    categorical = [c for c in CATEGORICAL if c in X]
+    if family in ("ridge", "random_forest"):
+        if quantile is not None:
+            raise ValueError("Quantile fitting requires hist_boosting")
+        numeric_pipe = Pipeline(
+            [
+                (
+                    "impute",
+                    SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True),
+                ),
+                ("scale", StandardScaler()),
+            ]
+        )
+        encoder = OneHotEncoder(handle_unknown="ignore", sparse_output=True)
+        if family == "ridge":
+            estimator = Ridge(alpha=params.get("alpha", 20.0), solver="lsqr", tol=1e-5)
+        else:
+            options = dict(
+                n_estimators=70, max_depth=14, min_samples_leaf=8, max_features=0.8, max_samples=0.8
+            )
+            options.update(params)
+            estimator = RandomForestRegressor(**options, random_state=seed, n_jobs=n_jobs)
+    else:
+        # A real Store ID has too many levels for a histogram categorical feature.
+        categorical = [c for c in categorical if c != "Store"]
+        numeric_pipe = "passthrough"
+        encoder = OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan)
+        options = dict(
+            learning_rate=0.07,
+            max_iter=140,
+            max_leaf_nodes=23,
+            min_samples_leaf=20,
+            l2_regularization=1.0,
+        )
+        options.update(params)
+        estimator = HistGradientBoostingRegressor(
+            **options,
+            early_stopping=False,
+            categorical_features=[False] * len(numeric) + [True] * len(categorical),
+            random_state=seed,
+            loss="squared_error" if quantile is None else "quantile",
+            quantile=quantile,
+        )
+    prep = ColumnTransformer(
+        [("numeric", numeric_pipe, numeric), ("categorical", encoder, categorical)],
+        sparse_threshold=0.3 if family == "hist_boosting" else 1.0,
+    )
+    return Pipeline([("preprocess", prep), ("model", estimator)])
 
 
 class ForecastModel:
@@ -55,79 +113,9 @@ class ForecastModel:
             indices = indices[-self.config.max_training_rows :]
         self.trained_rows_ = len(indices)
         params = dict(self.config.model_params.get(self.name, {}))
-        numeric = [c for c in x if c not in CATEGORICAL]
-        if self.name == "hist_boosting":
-            # Store has >255 levels in the real data. Omit its raw identifier
-            # here; numeric historical sales carry store scale. Small categorical
-            # metadata are encoded and explicitly treated as categorical.
-            categorical = [c for c in CATEGORICAL if c != "Store"]
-            prep = ColumnTransformer(
-                [
-                    ("numeric", "passthrough", numeric),
-                    (
-                        "categorical",
-                        OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan),
-                        categorical,
-                    ),
-                ]
-            )
-            options = {
-                "learning_rate": 0.07,
-                "max_iter": 140,
-                "max_leaf_nodes": 23,
-                "min_samples_leaf": 20,
-                "l2_regularization": 1.0,
-            }
-            options.update(params)
-            estimator = HistGradientBoostingRegressor(
-                **options,
-                early_stopping=False,
-                categorical_features=[False] * len(numeric) + [True] * len(categorical),
-                random_state=self.config.seed,
-            )
-        else:
-            prep = ColumnTransformer(
-                [
-                    (
-                        "numeric",
-                        Pipeline(
-                            [
-                                (
-                                    "impute",
-                                    SimpleImputer(
-                                        strategy="median",
-                                        add_indicator=True,
-                                        keep_empty_features=True,
-                                    ),
-                                ),
-                                ("scale", StandardScaler()),
-                            ]
-                        ),
-                        numeric,
-                    ),
-                    (
-                        "categorical",
-                        OneHotEncoder(handle_unknown="ignore", sparse_output=True),
-                        CATEGORICAL,
-                    ),
-                ],
-                sparse_threshold=1.0,
-            )
-            if self.name == "ridge":
-                estimator = Ridge(alpha=params.get("alpha", 20.0), solver="lsqr", tol=1e-5)
-            else:
-                options = {
-                    "n_estimators": 70,
-                    "max_depth": 14,
-                    "min_samples_leaf": 8,
-                    "max_features": 0.8,
-                    "max_samples": 0.8,
-                }
-                options.update(params)
-                estimator = RandomForestRegressor(
-                    **options, random_state=self.config.seed, n_jobs=self.config.n_jobs
-                )
-        self.pipeline_ = Pipeline([("preprocess", prep), ("model", estimator)])
+        self.pipeline_ = make_pipeline(
+            x, self.name, params, self.config.seed, n_jobs=self.config.n_jobs
+        )
         with threadpool_limits(limits=self.config.n_jobs):
             self.pipeline_.fit(x.iloc[indices], np.log1p(h.Sales.iloc[indices].to_numpy()))
         self.feature_names_ = list(x.columns)

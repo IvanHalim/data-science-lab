@@ -28,9 +28,12 @@ def execute_inprocess(path):
         error = None
         while True:
             message = client.get_iopub_msg(timeout=10)
-            if message.get("parent_header", {}).get("msg_id") != message_id:
-                continue
             kind, content = message["msg_type"], message["content"]
+            parent = message.get("parent_header", {}).get("msg_id")
+            # Some in-process kernels send stdout/stderr without a parent id.
+            # This worker runs one cell at a time and drains each request to idle.
+            if parent != message_id and not (kind == "stream" and parent is None):
+                continue
             if kind == "status" and content.get("execution_state") == "idle":
                 break
             if cell is None:

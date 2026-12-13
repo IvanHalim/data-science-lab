@@ -12,6 +12,8 @@ data/raw/*
 reports/*
 !reports/README.md
 !reports/demo/
+!reports/study/
+Data_Science_Lab_v*.zip
 *.joblib
 .env
 kaggle.json

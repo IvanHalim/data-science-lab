@@ -144,6 +144,8 @@ def load_dataset(directory: str | Path) -> Dataset:
         info = json.loads((directory / "dataset_info.json").read_text())
         if info.get("kind") == "synthetic":
             source = "SYNTHETIC DEMO — generated data, not Rossmann observations"
+            if info.get("scenario") == "stress":
+                source += " (stress generator, 1.5× final shift)"
     missing_dates = []
     for store, rows in train.groupby("Store"):
         span = (rows.Date.max() - rows.Date.min()).days + 1

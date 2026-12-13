@@ -1,21 +1,35 @@
-# Model card — version 0.1
+# Model card · Data Science Lab 0.2.0
 
-**Purpose:** teach and reproduce a complete retail forecasting workflow. The release ships synthetic results; real Rossmann evaluation requires user-provided files.
+## Intended use
 
-**Prediction unit:** one store on one calendar date. The target is nonnegative sales turnover. Default horizon: 42 days from one fixed information cutoff. No personally identifying data are required by the schema.
+This is a teaching and offline evaluation project for forecasting store turnover. Each issued forecast identifies a store, an origin and a lead of 1 through H calendar days. The default H is 42. Users can compare forecasting assumptions, audit a selection procedure and discuss staffing uncertainty. Deployment, ordering quantities, causal promotional lift, fairness certification and business returns require additional evidence.
 
-**Inputs:** known store metadata, planned opening and promotion flags, calendar information, and historical sales available before the forecast origin. Actual future customer counts and future sales are excluded. Metadata are not versioned in the source format, so point-in-time availability is assumed and documented.
+## Inputs and fitting
 
-**Training:** two positive-sales baselines and three log-target supervised regressors; all known closures predict zero. Defaults are seeded, CPU-limited and configurable. A latest-row cap limits supervised fitting work without capping validation or historical lookup. Model choice is based exclusively on pooled development predictions.
+Opening plans, calendar events, promotions and static store metadata are assumed known at issuance. Actual future customer counts, sales and row IDs are excluded. Missing historical observations have distinct calendar counts and freshness flags. A supplied closure forces exactly zero point and interval outputs. Missing opening status is treated as possibly open.
 
-**Evaluation:** expanding calendar folds plus a reserved last horizon. Reports include absolute and relative error, subgroup counts, signed bias and exploratory band coverage. The test CSV has no labels and receives no accuracy claim. Synthetic release scores are recorded in reports/demo, and the actual verification scope is in VALIDATION.md.
+All learned estimators train on positive, possibly-open outcomes. Clipping enforces nonnegative predictions. The legacy path offers store-mean and seasonal baselines plus log Ridge, random forest and histogram boosting. The study uses a pooled direct model with lead time as an input. Ridge uses standardized numeric and one-hot categorical inputs. The histogram booster omits raw store IDs. The reference search compares full direct log recipes. The controlled feature, strategy and loss comparisons are diagnostics. A different controlled result cannot change the selected recipe automatically.
 
-**Intended uses:** learning, portfolio demonstrations, reproducible offline experiments, and proposing forecasting improvements for review.
+At the end of development the study freezes the selected point fit and three independent sales-scale quantile fits. Calibration and final issue use the same preprocessing and parameters but update observed history. Crossed quantiles are sorted before calibration and scoring. Approximating future uncertainty with pooled past errors assumes some stability in forecast behavior.
 
-**Unsupported claims:** production readiness, real-data benchmark superiority, optimal business decisions, guaranteed temporal coverage, causal promotional effects, fairness certification, or generalization to stores with no history. This dataset has no demographic fields; absence of such fields does not itself establish equitable business outcomes.
+## Synthetic evidence
 
-**Operational assumptions:** supplied future promotion/opening plans are accurate; missing Open is treated as open; known closures override the model; history ends at the saved cutoff. The prediction API rejects past dates and forecasts beyond the configured horizon. Refit with newly observed labels to advance that cutoff.
+The [reference study](../reports/study/run_manifest.json) evaluated 12 generated stores using two outer blocks and capped fitting at 3,000 keys per model. On 504 final store-days, the 408 positive outcomes yielded RMSPE 0.0882. All-row MAE was 536.8 and signed bias was −71.4. **Real Rossmann performance is unmeasured.**
 
-**Drift:** monitor errors when labels arrive, opening-plan mismatches, missingness, unseen stores, feature ranges, slice bias and interval coverage. If production feedback drives a redesign, allocate a fresh future evaluation window. No automatic deployment or retraining service is included.
+| Nominal 90% method | Coverage on 408 possibly-open rows | Mean width in sales units | Mean interval score |
+| --- | ---: | ---: | ---: |
+| Relative residual | 87.5% | 2,626 | 3,475 |
+| Repaired raw quantiles | 82.8% | 4,596 | 7,395 |
+| Chronologically calibrated quantiles | 83.8% | 4,794 | 7,264 |
 
-**Reproducibility:** configs, fixed seeds, input/output hashes and dependency versions are recorded per run. Results need not be bit-identical across operating systems or numerical-library builds. Serialized artifacts use joblib/pickle and must only be loaded from trusted sources with compatible versions.
+In this run the additive correction increased coverage by about one percentage point and widened the interval. The residual method had a lower interval score. These observations describe one final block. Choosing a new method from this table would require another evaluation period. Adding closed days raised calibrated coverage to 86.9%. A 50% synthetic level shift reduced possibly-open coverage to 23.3%. See [the underlying rows](../reports/study/interval_metrics.csv).
+
+## Limitations and monitoring
+
+- Dependence across stores and dates, changing demand, selection and shifts preclude a blanket coverage guarantee. Calibration on possibly-open rows includes zeros even though quantile training omits them. Check subgroup counts and sparse-group flags.
+- On two held-out synthetic stores, removing all their earlier sales from the fit and features increased MAE substantially. ID-based selection may not represent new openings. Unknown categories or incomplete metadata can weaken transfer.
+- Incorrect opening schedules can inflate absolute errors without affecting positive-sales RMSPE. Monitor plan accuracy separately. Promotions correlate with calendar and store characteristics. Forecast sensitivity cannot identify a causal effect.
+- If applied prospectively, review horizon errors, missingness, store mix, zero-sales frequency, bias, interval coverage and width as labels arrive. Changing fits or score definitions calls for fresh calibration evidence and a later evaluation.
+- Check hashes, source labels, package versions and effective samples before comparing runs. Load only trusted joblib artifacts. The compatibility check follows deserialization. The legacy predictor rejects past dates and dates beyond its configured horizon.
+
+See [verification](../VALIDATION.md), [data instructions](DATA.md) and [methods](METHODS.md) for scope and reproduction.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — 2026-12-14
+
+- Added the study command, two resource budgets, pooled origin and horizon models, bounded key sampling and an aligned fixed-lag comparison.
+- Added controlled group removals, three loss comparisons and a reproducible nested walk-forward search with explicit failure records.
+- Added frozen point and quantile forecasts with separate chronological calibration, interval scoring, subgroup counts and drift checks.
+- Added missing-history, opening, promotion, level and cold-start stresses and a separately versioned synthetic stress generator.
+- Expanded the eight original walkthroughs and added four investigations. Fixed missing printed output in the isolated in-process executor.
+- Kept the original forecasting commands and configurations, shared preprocessing and added version checks for trusted model reloads. Refit older serialized artifacts.
+- Refreshed the synthetic reports, documentation, tests, dependency snapshot and packaging checks. Real-data performance remains unmeasured.
+
 ## 0.1.0 — 2026-12-13
 
 - Initial Rossmann-style applied data-science case study.

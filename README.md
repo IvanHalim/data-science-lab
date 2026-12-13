@@ -1,103 +1,111 @@
-# Data Science Lab
+# Data Science Lab · v0.2
 
-**A complete applied data-science investigation, beginning with retail sales forecasting.**
+**How far can a sales forecast reach from a single information cutoff?** This project follows daily store sales from raw CSVs to an audited forecast. It includes a five-model baseline, a study of model selection and uncertainty, and [12 executed notebooks](notebooks/README.md) with worked examples.
 
-Explore data, define an honest forecast experiment, build features, compare models, inspect mistakes, and produce a reproducible prediction file. This v0.1 focuses on a single substantial Rossmann-style case study. The notebooks explain the reasoning and mathematics; reusable Python modules run the same workflow from the terminal.
+**All bundled data and results are synthetic. Real Rossmann performance has not been measured.** The project runs locally on CPU. The demo needs no account, GPU, downloads of competition data or external service.
 
-![Synthetic demonstration report](reports/demo/overview.png)
+[Study findings](reports/study/findings.md) · [Offline report](reports/study/report.html) · [Methodology](docs/METHODS.md) · [Verification](VALIDATION.md)
 
-**Included CSVs and precomputed results are synthetic.** Official Rossmann observations are not redistributed. Download your own competition files to run the real case study. No real-data accuracy, leaderboard placement, or live submission is claimed.
+## Run the study
 
-## Start here
-
-Use Python 3.11 or 3.12 in a virtual environment. From this project's root:
+Use Python 3.11 or 3.12 from the checkout or extracted ZIP. The following commands use a Unix shell. On Windows activate with `.venv\Scripts\Activate.ps1`.
 
 ```bash
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[notebooks,dev]'
-python -m data_science_lab demo --output reports/my-demo
+ds-lab study --data data/demo --config configs/study_quick.json --output reports/my-study
 ```
 
-Windows PowerShell activation: `.venv\Scripts\Activate.ps1`. If needed, use `py -3.12` to create the environment. The project needs no GPU, API key, external service or Docker for its synthetic demo. Dependencies must be installed once. Open `reports/my-demo/report.html` directly in a browser.
+Open `reports/my-study/report.html` locally. Use a new or empty directory for each study. For the CLI alone install `python -m pip install -e .`. The equivalent module entry point is `python -m data_science_lab`. An [environment snapshot](requirements-tested.txt) records tested package versions.
 
-For core CLI use only: `python -m pip install -e .`. Start notebooks with `python -m jupyterlab`; select your virtual environment's Python kernel. The eight notebooks run independently, in numeric order for learning. Their included outputs were executed on synthetic data. [VALIDATION.md](VALIDATION.md) records verification and limitations.
+### What happened in the reference study?
 
-## What you learn
+The [quick study](reports/study/run_manifest.json) issued 42 days at once for 12 artificial stores. The two development assessment blocks covered 1,008 store-days including 864 positive outcomes. These experiments expose different weaknesses.
 
-| Notebook | Investigation |
+| Question | Measured result on synthetic data |
 | --- | --- |
-| [00 — Orientation](notebooks/00_orientation.ipynb) | Problem framing, prediction contract, project structure and reproducibility |
-| [01 — Data quality and EDA](notebooks/01_data_quality_and_eda.ipynb) | Missingness, closures, target distributions, seasonality and descriptive promotion analysis |
-| [02 — Validation and baselines](notebooks/02_validation_and_baselines.ipynb) | RMSPE, calendar splits, fixed origins, store means and seasonal forecasts |
-| [03 — Feature engineering](notebooks/03_feature_engineering.ipynb) | Calendar-aligned lags, rolling windows, information boundaries and executable leakage checks |
-| [04 — Models and tuning](notebooks/04_models_and_tuning.ipynb) | Regularized linear regression, random forests, gradient boosting and development-only search |
-| [05 — Error analysis](notebooks/05_error_analysis.ipynb) | Slice metrics, horizon effects, residuals and permutation sensitivity |
-| [06 — Uncertainty and decisions](notebooks/06_uncertainty_and_decisions.ipynb) | Empirical error bands, coverage, drift and what forecasts can support |
-| [07 — End to end](notebooks/07_end_to_end.ipynb) | One final holdout, artifact reload, input hashes and Kaggle-format submission |
+| Does fresher history help? | With the same Ridge setup, weekday-aligned fixed lags scored 0.0913 RMSPE and origin-relative history scored 0.0990. |
+| Do all inputs help? | Removing historical summaries and their products reduced direct-model RMSPE to 0.0913. Removing operational plans raised it to 0.1453. |
+| Does optimizing relative error win? | The log, relative-weighted and sales-scale Ridge fits scored 0.0990, 0.1086 and 0.1328 RMSPE. |
+| What does temporal search achieve? | The nested procedure scored 0.0882 pooled outer RMSPE. The last development search chose log Ridge with penalty 2. |
+| Can an opening-feed failure go unnoticed? | Hiding opening status raised MAE from 622 to 1,406 while positive-only RMSPE stayed unchanged. |
+| Can a new store borrow strength from the others? | For two held-out stores, the no-history fit had MAE 2,146 compared with 597 with their history. |
 
-Core workflow: audited CSVs → development rolling folds → model selection → final holdout → full-history refit → forecast and report.
+The controls are diagnostics. A separate prespecified search selects among full direct log-scale models. The selected pipeline and three quantile models were frozen on 2014-10-08, calibrated through 2014-11-19 and evaluated through 2014-12-31. On 408 positive final rows, RMSPE was 0.0882. **Nominal 90% calibrated quantile intervals covered 83.8%** of 408 possibly-open rows. A simulated 50% increase in realized sales reduced coverage to 23.3% at the same width. These figures describe one generated history. See [interval diagnostics](reports/study/interval_metrics.csv) for raw and residual alternatives, counts and scores.
 
-## Run the real Rossmann case study
-
-1. Visit the [official competition](https://www.kaggle.com/competitions/rossmann-store-sales), sign in and accept the applicable rules if required.
-2. Download and extract `train.csv`, `test.csv`, and `store.csv` into `data/raw/rossmann/`. `sample_submission.csv` is optional.
-3. Run:
+### Run individual investigations
 
 ```bash
-python -m data_science_lab audit --data data/raw/rossmann
-python -m data_science_lab run --data data/raw/rossmann --config configs/rossmann.json --output reports/rossmann-run
+ds-lab study --tasks strategy ablation objective --output reports/controls
+ds-lab study --tasks tuning --output reports/nested
+ds-lab study --tasks intervals --output reports/calibrated
+ds-lab study --tasks robustness --output reports/stresses
+ds-lab study --config configs/study_full.json --output reports/full
 ```
 
-The real-data configuration uses two CPU threads and caps learned-model fitting at the most recent 300,000 positive-sales rows while retaining all earlier history for features. Every validation row is scored. Set `max_training_rows` to `null` to fit all eligible rows. This is a resource choice, not a claimed optimal configuration. Large real-data forests can take appreciably longer and require several GB of RAM. For a lighter first run, use `store_mean`, `seasonal_naive`, `ridge`, and `hist_boosting` in the config.
+Omitting `--data` uses `data/demo`. Omitting `--tasks` runs all six investigations. The intervals task runs the final development search even when nested assessment is omitted. Use development-only tasks while designing a recipe. Repeated redesign after reading a final score needs new later evaluation data.
 
-For notebooks, set `DSLAB_DATA_DIR` to your real data directory before starting Jupyter. Notebook comparisons use a clearly labeled, deterministic subset of at most 12 stores to keep interactive work manageable. CLI runs use every store. See [data instructions](docs/DATA.md).
+| Settings | Quick | Full |
+| --- | ---: | ---: |
+| Horizon, calibration and final block length | 42 days each | 42 days each |
+| Inner / outer blocks | 2 / 2 | 3 / 4 |
+| Candidates per search / boosting iterations | 4 / 45 | 7 / 120 |
+| Stride / maximum historical origins | 21 days / 12 | 14 days / 32 |
+| Maximum fitted keys / CPU thread limit | 3,000 / 1 | 60,000 / 2 |
+| Minimum calendar span | 432 days | 618 days |
 
-## What is implemented
+Both configs keep every store by default. For large panels set `store_limit` to a positive count in a copy of the JSON. This selects the lowest store IDs before defining dates. Keep at least two active stores for cold start. Evaluation retains all observed keys for the chosen cohort. Smaller origin and example caps limit fit cost. Shorter strides can create more repeated labels. [Origin conventions](docs/ORIGINS.md) detail timing, missingness, weights and group dependencies.
 
-- Schema, key, date, target, closure and metadata checks; a machine-readable data-quality report.
-- A reserved final horizon plus three nonoverlapping development horizons by default.
-- Calendar and store metadata; 42/49/56-day sales lags and trailing summaries shifted 42 days for a six-week forecast.
-- `store_mean`, `seasonal_naive`, `ridge`, `random_forest`, and `hist_boosting` models.
-- Fold-local preprocessing, explicit missing-value handling, fixed seeds, CPU limits and optional fit-row caps.
-- Pooled RMSPE selection, fold variation, MAE, RMSE, WAPE, signed bias, and error slices.
-- Empirical rolling-error bands with explicit limits on coverage claims.
-- A standalone HTML report, plots, findings, CSV predictions, input/output hashes and a reloadable local model.
-
-The histogram booster excludes the raw Store ID, which exceeds its categorical cardinality limit on real Rossmann data. It retains store metadata and historical sales features. Ridge and random forest use sparse one-hot store identifiers. This is a documented modelling tradeoff, not identical feature representations across families.
-
-## Output guide
-
-| File in a run directory | Meaning |
-| --- | --- |
-| `report.html`, `overview.png`, `findings.md` | Human-readable results and limitations |
-| `model_comparison.csv`, `fold_scores.csv` | Development-only ranking and fold variation |
-| `oof_predictions.csv` | Every development prediction, model, origin and horizon day |
-| `development_error_slices.csv` | Diagnostics available for model improvement |
-| `holdout_metrics.json`, `holdout_predictions.csv`, `holdout_error_slices.csv` | Final evaluation after selecting a recipe |
-| `submission.csv` | Exactly `Id,Sales`, preserving the input test row order |
-| `forecast_with_bands.csv` | Forecast context and exploratory uncertainty bounds |
-| `data_audit.json`, `config.json`, `run_manifest.json` | Data checks, settings, versions, SHA-256 hashes and cutoffs |
-| `model.joblib` | Fitted deployment model and empirical error-band object |
-
-The bundled `reports/demo/` contains a completed synthetic demonstration. Generated model binaries are omitted from the ZIP to keep it portable; running the command regenerates them. The original manifest identifies all generated outputs, including that omitted artifact. Standard output filenames are overwritten when rerunning into the same directory; use a new directory for each experiment you want to preserve.
+## Forecast future rows with the original workflow
 
 ```bash
-python -m data_science_lab predict --artifact reports/my-demo/model.joblib --data reports/my-demo/demo-data --output reports/reloaded.csv
+ds-lab demo --config configs/demo.json --output reports/my-demo
+ds-lab predict --artifact reports/my-demo/model.joblib --data reports/my-demo/demo-data --output reports/reloaded.csv
+```
+
+The legacy `demo` and `run` commands retain their original configurations, calendar splits, lag timing, model populations, selection by pooled development RMSPE and exploratory residual bands. They compare store means, seasonal naive, Ridge, random forest and histogram boosting. A final refit on all observed history forecasts `test.csv` with the original ID order and zero known closures. The study uses different training examples and a separate calibration period. Its scores should be interpreted within its own protocol.
+
+![Legacy development and holdout diagnostics on synthetic data](reports/demo/overview.png)
+
+The [legacy report](reports/demo/findings.md) includes a submission example. Local model binaries are excluded from the release. Reload only trusted joblib artifacts. The loader checks package and scikit-learn versions after deserialization. Refit older artifacts. Legacy commands replace their standard output files when rerun in the same directory. Keep input directories separate. The generator refuses to overwrite unmarked datasets or a different synthetic scenario.
+
+## Use official data
+
+Follow [acquisition and validation instructions](docs/DATA.md) to place the official files in `data/raw/rossmann/`, then run from the project root.
+
+```bash
+ds-lab audit --data data/raw/rossmann
+ds-lab study --data data/raw/rossmann --config configs/study_quick.json --output reports/rossmann-study
+ds-lab run --data data/raw/rossmann --config configs/rossmann.json --output reports/rossmann-forecast
+```
+
+The study evaluates historical labels. The original forecasting run also writes `submission.csv` for the unlabeled future. No command submits it. Full-panel runs can need several GB of memory and produce large prediction tables. Real observations and any outputs derived from them should stay local.
+
+## Find the evidence
+
+| Study artifact | What to inspect |
+| --- | --- |
+| `report.html`, `findings.md` | Offline tables, comparisons and interpretation |
+| `config.json`, `data_audit.json`, `run_manifest.json` | Source, hashes, versions, effective stores, training origins, per-horizon counts, model IDs and timings |
+| `splits.csv`, `trials.csv`, `selections.csv` | Calendar roles, candidate scores, failed fits and choices |
+| `scores.csv`, `pooled.csv`, `predictions.csv` | Per-origin and pooled comparisons, deltas, costs and forecast keys |
+| `calibration.csv`, `bounds.csv`, `interval_metrics.csv` | Frozen-model forecasts, repaired intervals, subgroup counts and stress results |
+| `development_slices.csv`, `final_slices.csv` | Separate diagnostics for model investigation and final assessment |
+
+Each study writes only the tables for the requested tasks. [Reports guide](reports/README.md) covers the legacy files too.
+
+## Learn and verify
+
+Start `python -m jupyterlab` and follow the [notebook guide](notebooks/README.md). Chapters 00–07 rehearse the original process on earlier dates. Chapters 08–11 cover paired comparisons, nested search, calibration and distribution shifts. For external data set `DSLAB_DATA_DIR` explicitly. Notebook runs use at most 12 stores and overwrite saved outputs.
+
+```bash
 python -m pytest -q
 python -m ruff check src tests scripts
-python scripts/execute_notebooks.py
+python scripts/execute_notebooks.py --engine inprocess
+python -m build
 ```
 
-On a host that disallows local kernel sockets, use `python scripts/execute_notebooks.py --engine inprocess`.
-That mode executes each notebook in a fresh subprocess with an IPython kernel and captures real cell outputs and figures. The ordinary Jupyter runner remains the default.
+The in-process executor uses one fresh IPython kernel per worker without kernel sockets. Omit the engine option to use Jupyter kernels. [Verification](VALIDATION.md) records the tested environment, release checks and limits.
 
-Only load joblib files you created or trust. Keep the same dependency versions when reloading serialized models. `requirements-tested.txt` records the release environment; broad compatible ranges are in `pyproject.toml`.
-
-## Methodological boundaries
-
-`Customers`, future sales, and target-derived full-data averages never enter the feature matrix. No labels inside a forecast block are used to predict later rows in that block. Known closures produce zero. Missing opening status is explicitly assumed open and gets a missingness flag. Static store metadata and supplied future calendar/promotion plans are assumed available at prediction time.
-
-RMSPE excludes zero actual sales; it is undefined for an all-zero slice. The learned models train on positive sales with a log-transformed target. This objective is useful but does not exactly optimize RMSPE or guarantee a calibrated arithmetic mean. Prediction intervals are exploratory rolling residual bands, with no IID coverage guarantee. Promotion relationships are descriptive/predictive, not estimates of causal discount effectiveness.
-
-See [METHODS.md](docs/METHODS.md), [DATA.md](docs/DATA.md), [MODEL_CARD.md](docs/MODEL_CARD.md), and [EXTENSIONS.md](docs/EXTENSIONS.md). The code is MIT licensed; external datasets retain their own terms.
+[Model card](docs/MODEL_CARD.md) · [Further exercises](docs/EXTENSIONS.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)

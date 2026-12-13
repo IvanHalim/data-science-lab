@@ -11,6 +11,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from . import __version__
 from .config import ExperimentConfig
 from .data import load_dataset
 from .features import make_features
@@ -34,13 +35,17 @@ def write_json(path, value):
             return {k: clean(item) for k, item in v.items()}
         if isinstance(v, (list, tuple)):
             return [clean(item) for item in v]
+        if isinstance(v, pd.Timestamp):
+            return str(v.date())
         if isinstance(v, (float, np.floating)) and not np.isfinite(v):
             return None
         if isinstance(v, np.generic):
             return v.item()
         return v
 
-    Path(path).write_text(json.dumps(clean(value), indent=2, allow_nan=False) + "\n")
+    cleaned = clean(value)
+    Path(path).write_text(json.dumps(cleaned, indent=2, allow_nan=False) + "\n")
+    return cleaned
 
 
 def compare_models(development, config=None, progress=None):
@@ -91,6 +96,7 @@ def compare_models(development, config=None, progress=None):
                 ["Store", "Date", "Sales", "Open", "Promo", "StoreType", "SchoolHoliday"]
             ].copy()
             out["prediction"], out["model"], out["fold"] = pred, name, fold.fold
+            out["forecast_origin"] = fold.cutoff
             out["horizon_day"] = (out.Date - fold.cutoff).dt.days
             predictions.append(out)
     scores = pd.DataFrame(records)
@@ -168,6 +174,7 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
         ["Store", "Date", "Sales", "Open", "Promo", "StoreType", "SchoolHoliday"]
     ].copy()
     holdout_predictions["prediction"] = holdout_pred
+    holdout_predictions["forecast_origin"] = evaluation_model.cutoff_
     holdout_predictions["horizon_day"] = (holdout.Date - evaluation_model.cutoff_).dt.days
     lower, upper = bands.predict(holdout_pred, holdout.Open.eq(0))
     holdout_predictions["lower"], holdout_predictions["upper"] = lower, upper
@@ -216,13 +223,20 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
             "model": final_model,
             "bands": bands,
             "source": dataset.source,
-            "package_version": "0.1.0",
+            "package_version": __version__,
+            "sklearn_version": importlib.metadata.version("scikit-learn"),
         },
         output / "model.joblib",
         compress=3,
     )
     manifest = {
-        "source": dataset.source,
+        **provenance(dataset),
+        "experiment": "legacy",
+        "strategy": "fixed lag",
+        "objective": "log1p squared error for learned models",
+        "calibration": "Exploratory development OOF relative residuals transferred after refit",
+        "fit_cutoff": str(evaluation_model.cutoff_.date()),
+        "forecast_origin": str(evaluation_model.cutoff_.date()),
         "selected_model": winner,
         "selection_metric": "pooled development RMSPE",
         "seed": config.seed,
@@ -232,23 +246,6 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
         "deployment_cutoff": str(final_model.cutoff_.date()),
         "deployment_training_rows": final_model.trained_rows_,
         "deployment_available_positive_rows": final_model.available_rows_,
-        "python": platform.python_version(),
-        "dependencies": {
-            name: importlib.metadata.version(name)
-            for name in (
-                "numpy",
-                "pandas",
-                "scikit-learn",
-                "scipy",
-                "joblib",
-                "matplotlib",
-                "threadpoolctl",
-            )
-        },
-        "input_sha256": {
-            name: sha256(dataset.directory / name)
-            for name in ("train.csv", "test.csv", "store.csv")
-        },
         "config": config.to_dict(),
         "known_limits": [
             "No live Kaggle submission or leaderboard claim.",
@@ -267,6 +264,7 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
         holdout_predictions,
         holdout_metrics,
         dataset.source,
+        config.horizon_days,
     )
     names = [
         "model_comparison.csv",
@@ -294,3 +292,39 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
         "holdout_metrics": holdout_metrics,
         "source": dataset.source,
     }
+
+
+def provenance(dataset):
+    return {
+        "package_version": __version__,
+        "source": dataset.source,
+        "code_sha256": {p.name: sha256(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
+        "python": platform.python_version(),
+        "dependencies": {
+            name: importlib.metadata.version(name)
+            for name in (
+                "numpy",
+                "pandas",
+                "scikit-learn",
+                "scipy",
+                "joblib",
+                "matplotlib",
+                "threadpoolctl",
+            )
+        },
+        "input_sha256": {
+            name: sha256(dataset.directory / name)
+            for name in ("train.csv", "test.csv", "store.csv", "dataset_info.json")
+            if (dataset.directory / name).is_file()
+        },
+    }
+
+
+def load_bundle(path):
+    """Check metadata after deserialization. Only open trusted local joblib files."""
+    bundle = joblib.load(path)
+    if not isinstance(bundle, dict) or bundle.get("package_version") != __version__:
+        raise ValueError(f"Incompatible artifact. Refit with data-science-lab {__version__}")
+    if bundle.get("sklearn_version") != importlib.metadata.version("scikit-learn"):
+        raise ValueError("Incompatible scikit-learn version. Refit in the current environment")
+    return bundle

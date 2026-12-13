@@ -1,12 +1,12 @@
 # Data provenance and acquisition
 
-## Official task
+**Real Rossmann performance is unmeasured.** The workspace at verification contained the synthetic demonstration only. The code reads local files. It never signs in, downloads data or submits forecasts automatically.
 
-Primary source: [Rossmann Store Sales on Kaggle](https://www.kaggle.com/competitions/rossmann-store-sales), with [data definitions](https://www.kaggle.com/competitions/rossmann-store-sales/data). Checked when preparing this release on 2026-12-13.
+## Run on the official CSVs
 
-The original task forecasts six weeks of daily store sales. This project accepts the original train/test/store CSV layout. Download the official files through your own Kaggle account, accepting any applicable competition terms. The competition is historical; this project supports local practice and a compatible prediction file. It does not promise that new live submissions will be accepted.
-
-For authenticated Kaggle CLI users, after installing the optional dependency and configuring your own credentials:
+1. Sign in to [Rossmann Store Sales](https://www.kaggle.com/competitions/rossmann-store-sales) with your own Kaggle account. Read and accept the applicable competition terms if prompted.
+2. From the [data page](https://www.kaggle.com/competitions/rossmann-store-sales/data), download the competition archive. Extract `train.csv`, `store.csv` and `test.csv` directly under `data/raw/rossmann/`. If your download contains compressed individual files, unpack those too. `sample_submission.csv` is optional.
+3. Alternatively, with the project environment active and the [Kaggle CLI](https://github.com/Kaggle/kaggle-cli/blob/main/docs/competitions.md) authenticated, use these commands from the project root.
 
 ```bash
 python -m pip install -e '.[kaggle]'
@@ -14,7 +14,23 @@ kaggle competitions download -c rossmann-store-sales -p data/raw/rossmann
 python -m zipfile -e data/raw/rossmann/rossmann-store-sales.zip data/raw/rossmann
 ```
 
-If the CLI asks you to accept rules, do that on Kaggle. A browser download works equally well. Do not add credentials or the downloaded competition data to Git. This project's MIT license does not cover third-party data; refer to the competition's current terms before redistribution or other uses.
+4. Validate the files and run a bounded study. Use a fresh output directory per run. Confirm that source, dates, row and store counts in the audit match your download. Output manifests include raw SHA-256 values and the recorded training limits.
+
+```bash
+ds-lab audit --data data/raw/rossmann
+ds-lab study --data data/raw/rossmann --config configs/study_quick.json --output reports/rossmann-quick
+```
+
+5. For a larger budget select `configs/study_full.json`. To produce a forecast file using the original comparison and full-history refit, use `run`. These are distinct experiments. Choose a budget before reviewing final labels. A second run on the same final dates does not supply a new independent test.
+
+```bash
+ds-lab study --data data/raw/rossmann --config configs/study_full.json --output reports/rossmann-full
+ds-lab run --data data/raw/rossmann --config configs/rossmann.json --output reports/rossmann-forecast
+```
+
+The legacy real-data configuration caps learned fitting at the latest 300,000 eligible rows and uses two threads. The full study uses up to 60,000 sampled forecast keys per fit. Loading, validation, calendar lookup and saving every assessed forecast can still be expensive. To limit the cohort, copy the quick study JSON, set `"store_limit": 50` and use that copy with `--config`. This keeps the lowest 50 IDs and still reads the full CSVs. Report the subset, date span, counts, budget, runtime and file hashes with results. The loader labels external CSVs as user-supplied because schema checks alone cannot establish provenance.
+
+Keep credentials, raw data and any derived private reports, artifacts or notebook outputs out of the release. The project license covers its code. Consult the competition terms for third-party data. The project makes no claim about live submission availability.
 
 ## File contract
 
@@ -24,26 +40,31 @@ If the CLI asks you to accept rules, do that on Kaggle. A browser download works
 | `test.csv` | Id, Store, Date, DayOfWeek, Open, Promo, StateHoliday, SchoolHoliday |
 | `store.csv` | Store, StoreType, Assortment, CompetitionDistance, Promo2 |
 
-Optional store timing fields: CompetitionOpenSinceMonth/Year, Promo2SinceWeek/Year, PromoInterval. Missing optional fields receive unknown values, not invented dates. Customers may appear in train and is deliberately ignored in prediction features. Extra daily columns are ignored unless they duplicate metadata names, which is rejected to avoid ambiguous joins.
+Optional store timing fields are CompetitionOpenSinceMonth, CompetitionOpenSinceYear, Promo2SinceWeek, Promo2SinceYear and PromoInterval. Unavailable fields receive unknown values. Customers may appear in train and is excluded from prediction. Extra daily columns must not duplicate metadata names.
 
-The loader accepts mixed string/numeric zero representations of StateHoliday. It verifies that DayOfWeek agrees with the parsed date. IDs are positive integers, Store/Date keys are unique, and every daily record must have exactly one store metadata record. Test rows retain their original ordering and must lie after the training cutoff. The model separately checks that dates lie within the configured horizon.
+The loader accepts mixed numeric and string zeros for StateHoliday and verifies DayOfWeek against the date. IDs are positive integers. Store/date keys are unique. Each daily record requires one metadata row. Test rows retain original order, carry no Sales and lie after the historical cutoff. The ordinary forecast model rejects dates beyond its configured horizon. The study uses labeled historical blocks exclusively.
 
 ## Missingness and zeros
 
-- **Known closure:** Open=0 is an operational input. A positive Sales value on such a training row is rejected. Prediction and interval bounds are forced to zero.
-- **Unknown opening:** missing Open is assumed to mean open. OpenMissing records the uncertainty. This is a modelling policy that should be revisited for actual deployment.
-- **Open day with zero sales:** retained for reporting. It is excluded from positive-sales model fitting and from RMSPE, but contributes to absolute-error metrics.
-- **Absent observation:** missing Store/Date records are not inserted into the target table. Historical feature construction uses a full calendar grid with NaN for absent labels. A missing date is never converted into zero sales or filled from a future observation.
-- **Unseen store:** a metadata row is still required. Baselines fall back to the training global mean; learned models handle unknown categorical values and missing historical sales. Accuracy for such stores is unverified by the ordinary same-store time split.
+- **Known closure.** Open=0 forces forecasts and interval endpoints to zero. Positive sales on such a training row are rejected.
+- **Unknown opening.** Missing Open is treated as possibly open. The plan group includes a missingness flag.
+- **Open with zero sales.** Excluded from supervised fitting and RMSPE. Included in point-error diagnostics on all rows and in the study's calibration and primary interval evaluation.
+- **Absent date.** An unobserved store-day supplies neither a scored target nor a historical zero. Calendar summaries count observations. Whole missing evaluation dates are rejected.
+- **New store.** Metadata remain required. Baselines can fall back to the global positive mean. Learned models handle unknown categories and missing history. See [the dedicated cold-start comparison](METHODS.md#stress-tests).
 
-Static metadata are assumed known at each origin. This dataset does not include metadata version history, so a true point-in-time audit would require additional records. Future promotion and holiday flags are also assumed supplied before the forecast is issued.
+Store metadata are assumed known at issuance. The CSV format lacks vintage history for auditing that assumption. Supplied holiday and promotion flags are also assumed available unless a scenario explicitly changes them.
 
-## Synthetic demonstration
+## Synthetic data and shifts
 
-`data/demo/` contains 12 artificial stores and 730 training calendar days, followed by 42 test dates. One store has 15 omitted observations; some explicit closures and missing test opening values exercise edge cases. A seeded process combines store scale, weekly and annual patterns, a mild trend, promotion associations and multiplicative noise. Customers is deliberately correlated with Sales to illustrate why predictive usefulness alone does not establish feature availability.
+`data/demo/` retains the original v0.1 generator and its historical generator version marker. It contains 12 artificial stores, 730 training dates, 8,745 observed training rows, 15 missing store-days and 504 future rows with shuffled IDs. Seasonality, promotion effects, store scale, mild growth, closures and multiplicative noise generate turnover. Customers depends on realized turnover. It illustrates how a powerful feature can be unavailable.
 
-`dataset_info.json` labels these records synthetic and records generator settings. No real Rossmann records or private data are included. The generator does not simulate economic causal identification, inventory constraints, competitor dynamics, or realistic abrupt regime changes. Its model rankings are not evidence about performance on the actual competition.
+To generate a separate v0.2 stress panel, keep the original inputs untouched.
 
-## Notebook data selection
+```bash
+ds-lab generate-demo --scenario stress --seed 42 --output reports/stress-input
+ds-lab study --data reports/stress-input --config configs/study_quick.json --output reports/stress-study
+```
 
-By default, notebooks load the bundled demo. Set `DSLAB_DATA_DIR` to switch datasets; relative paths are interpreted from the project root. Interactive comparisons select the first 12 training store IDs deterministically. This is a convenience subset, not a representative sample or real competition score. CLI experiments do not select this store subset. Every displayed analysis prints its source and selected-store count.
+Starting from the legacy panel, the stress generator drops the ten days before the final labeled block for store IDs divisible by three. It adds independent mean-one lognormal noise with log standard deviation `0.025 + 0.035 × (Store mod 4)`, multiplies final-block outcomes by 1.5, and zeros 1.5% of open outcomes in expectation. Its default shift length is 42 days. The Python `generate_demo(..., horizon_days=H, scenario="stress")` API lets you align the shift to another horizon. A second synthetic shift in `interval_metrics.csv` always multiplies the actual evaluation outcomes again. Use the `observed` rows to assess the generator's own shift.
+
+The notebooks resolve `DSLAB_DATA_DIR` from the repository root and disclose the selected stores. They default to the unshifted demo. Running any notebook with real data replaces its outputs with derived results if saved. Use a local copy for private work.

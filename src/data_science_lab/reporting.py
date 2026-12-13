@@ -6,7 +6,7 @@ from html import escape
 import matplotlib.pyplot as plt
 
 
-def write_report(output, ranking, folds, selected_oof, holdout, metrics, source):
+def write_report(output, ranking, folds, selected_oof, holdout, metrics, source, horizon_days):
     plt.style.use("seaborn-v0_8-whitegrid")
     fig, axes = plt.subplots(2, 2, figsize=(13, 8.5), constrained_layout=True)
     fig.suptitle(
@@ -55,7 +55,7 @@ def write_report(output, ranking, folds, selected_oof, holdout, metrics, source)
     coverage_text = (
         f"{coverage:.1%}" if coverage is not None else "undefined (no positive-sales rows)"
     )
-    findings = f"""# Retail forecasting findings
+    findings = f"""# Retail forecasting findings for a {horizon_days}-day horizon
 
 **Data provenance: {source}**
 
@@ -92,7 +92,7 @@ h1{{font-size:34px;line-height:1.2}}.tag{{display:inline-block;background:#fff1d
 .card{{flex:1;min-width:180px}}strong.value{{font-size:29px;display:block;color:#176a77}}img{{width:100%;height:auto}}table{{border-collapse:collapse;width:100%}}td,th{{text-align:left;padding:10px;border-bottom:1px solid #e3e8ec}}
 .scroll{{overflow:auto}}small{{color:#566776}}a{{color:#176a77}}pre{{white-space:pre-wrap;font:14px/1.6 system-ui}}
 </style><main><small>DATA SCIENCE LAB / CASE STUDY 01</small><h1>Retail sales forecasting</h1><span class="tag">{escape(source)}</span>
-<p>A six-week decision window. Development-only model selection. A final chronological holdout.</p>
+<p>A {horizon_days}-day decision window. Development-only model selection. A final chronological holdout.</p>
 <div class="cards"><div class="card">Selected model<strong class="value">{escape(winner)}</strong></div>
 <div class="card">Holdout RMSPE<strong class="value">{metrics["rmspe"]:.4f}</strong></div>
 <div class="card">Holdout MAE<strong class="value">{metrics["mae"]:.1f}</strong></div></div>

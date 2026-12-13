@@ -1,0 +1,4 @@
+search,candidate,rmspe,family,params,last_validation
+outer_1,c000,0.09170460778850853,ridge,"{""alpha"":2.0}",2014-07-16
+outer_2,c000,0.0933563977615221,ridge,"{""alpha"":2.0}",2014-08-27
+selection,c000,0.08819606004646684,ridge,"{""alpha"":2.0}",2014-10-08

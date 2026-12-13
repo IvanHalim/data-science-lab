@@ -1,10 +1,10 @@
-# Retail forecasting findings
+# Retail forecasting findings for a 42-day horizon
 
 **Data provenance: SYNTHETIC DEMO — generated data, not Rossmann observations**
 
 - Selected recipe: **ridge**, using pooled development RMSPE only.
 - Development RMSPE improvement over store_mean: 61.7%.
-- Final holdout RMSPE: **0.0863**; MAE: **529.21**; bias (prediction − actual): **-44.50**.
+- Final holdout RMSPE: **0.0863**; MAE: **529.21**; bias (prediction − actual): **-44.51**.
 - Nominal 90% exploratory residual bands covered **88.0%** of positive-sales holdout rows.
 - The deployment model is subsequently refit on all labeled history; its forecast has no observed test labels here.
 

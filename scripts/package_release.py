@@ -1,4 +1,4 @@
-"""Verify synthetic release evidence and package an explicit allowlist, without Git or a network."""
+"""Verify historical and UCI evidence and package an explicit allowlist, without Git or a network."""
 
 import hashlib
 import json
@@ -13,6 +13,36 @@ BASENAME = "Data_Science_Lab_v" + PROJECT["version"].rsplit(".", 1)[0]
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# Retain the original v0.2 reports and their historical source digests verbatim.
+HISTORICAL = {
+    "demo": "d8a7ab9f00118c2cbc2b1e6cd08f4514f9150c56ae8be95f3e3f865205d4b74a",
+    "study": "6e0dd927606256d58522e4b82e8a547121a3e8a1ee1a74155333c2e2a9f39d34",
+}
+RETAIL_FILES = {
+    "config.json",
+    "data_audit.json",
+    "report.html",
+    *(
+        name + ".csv"
+        for name in (
+            "bounds",
+            "corrections",
+            "fits",
+            "interval_metrics",
+            "paired",
+            "pooled",
+            "predictions",
+            "quantiles",
+            "scores",
+            "selections",
+            "slices",
+            "splits",
+            "trials",
+        )
+    ),
+}
 
 
 def collect_files():
@@ -39,6 +69,9 @@ def collect_files():
             "configs/rossmann.json",
             "configs/study_quick.json",
             "configs/study_full.json",
+            "configs/retail_quick.json",
+            "configs/retail_full.json",
+            "reports/retail/findings.md",
         )
     ]
     for pattern in (
@@ -49,33 +82,46 @@ def collect_files():
     ):
         files.extend(ROOT.glob(pattern))
     notebooks = sorted(ROOT.glob("notebooks/[0-9][0-9]_*.ipynb"))
-    if [path.name[:2] for path in notebooks] != [f"{i:02}" for i in range(12)]:
-        raise ValueError("Expected walkthroughs 00 through 11")
+    if [path.name[:2] for path in notebooks] != [f"{i:02}" for i in range(14)]:
+        raise ValueError("Expected walkthroughs 00 through 13")
     for path in notebooks:
         cells = [c for c in json.loads(path.read_text())["cells"] if c["cell_type"] == "code"]
         outputs = [o for c in cells for o in c["outputs"]]
         if not cells or any(c["execution_count"] is None for c in cells):
             raise ValueError(f"Unexecuted code in {path}")
-        if "SYNTHETIC DEMO" not in json.dumps(outputs) or any(
+        marker = "SYNTHETIC DEMO" if int(path.name[:2]) < 12 else "RECORDED UCI"
+        if marker not in json.dumps(outputs) or any(
             o["output_type"] == "error" or o.get("name") == "stderr" for o in outputs
         ):
-            raise ValueError(f"Check synthetic provenance and execution of {path}")
+            raise ValueError(f"Check provenance and execution of {path}")
     files.extend(notebooks)
     demo = ROOT / "data/demo"
     if json.loads((demo / "dataset_info.json").read_text()).get("kind") != "synthetic":
         raise ValueError("Expected synthetic demonstration data")
-    for name in ("study", "demo"):
+    for name in (*HISTORICAL, "retail"):
         report = ROOT / "reports" / name
         manifest = report / "run_manifest.json"
         record = json.loads(manifest.read_text())
-        if record["package_version"] != PROJECT["version"] or "SYNTHETIC" not in record["source"]:
-            raise ValueError(f"Unexpected version or provenance in {manifest}")
+        if name in HISTORICAL:
+            if digest(manifest) != HISTORICAL[name] or "SYNTHETIC" not in record["source"]:
+                raise ValueError(f"Changed historical evidence in {manifest}")
+            inputs = (demo, "input_sha256")
+        else:
+            if (
+                record["package_version"] != PROJECT["version"]
+                or record["status"] != "complete"
+                or record["experiment"] != "retail"
+                or record["retrieval"]["license"] != "CC BY 4.0"
+                or record["retrieval"]["doi"] != "https://doi.org/10.24432/C5CG6D"
+                or set(record["output_sha256"]) != RETAIL_FILES
+                or record["input_sha256"]["data_audit.json"] != digest(report / "data_audit.json")
+                or json.loads((report / "config.json").read_text())
+                != json.loads((ROOT / "configs/retail_full.json").read_text())
+            ):
+                raise ValueError(f"Check UCI contract and provenance in {manifest}")
+            inputs = (ROOT / "src/data_science_lab", "code_sha256")
         files.append(manifest)
-        for source, key in (
-            (demo, "input_sha256"),
-            (ROOT / "src/data_science_lab", "code_sha256"),
-            (report, "output_sha256"),
-        ):
+        for source, key in (inputs, (report, "output_sha256")):
             for filename, expected in record[key].items():
                 path = source / filename
                 if path.name != filename or path.suffix not in {

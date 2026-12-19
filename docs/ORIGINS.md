@@ -1,5 +1,13 @@
 # What can the model know on the day a forecast is issued?
 
+## v0.3 country series
+
+The [UCI study](RETAIL_PROTOCOL.md) shares the forecast keys, calendar features, pooled origins, exact history windows and fit cutoffs below. Internally Store equals the country label. `retail_design` uses country as a categorical input for both estimators. Only deterministic calendar fields, lead and historical summaries enter alongside it. The calendar control drops every history field. Replacing future invoice fields, quality flags or amounts cannot change this design. No known-closure rule applies to UCI.
+
+`make_training` and `fit_model` take a `population` argument. The default `positive` retains the store convention. The `nonnegative` option adds every eligible zero, retaining the known-closure exclusion and the same sampling procedure. Both options allow log or original-scale fitting. Quantiles use the original scale. Inverse-square weighting is rejected for the nonnegative population even if a particular sample happens to have no zeros. Repeated training keys for one label have unit weight each. Compare fitted examples and distinct labels in the [manifest](../reports/retail/run_manifest.json).
+
+## Store experiments
+
 A store manager asks for every day in the next $H$ days at once. The sales observed on day one cannot help predict day two of this order. This restriction applies to the historical examples used to train the model as well as to the forecasts being assessed.
 
 ## Two clocks

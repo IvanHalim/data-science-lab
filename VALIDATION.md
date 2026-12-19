@@ -1,72 +1,63 @@
-# Verification · Data Science Lab 0.2.0
+# Verification · Data Science Lab 0.3.0
 
-Verified on 2026-12-14 in the existing checkout on macOS arm64, Python 3.12.16. The repository began at commit `1dd1aef` with no working-tree changes. The original three test modules produced **35 passing tests** before legacy source edits. The v0.2 suite retains those tests.
+Verified locally on 20 December 2026 in Jakarta on macOS arm64, Python 3.12.16. The reviewed v0.2 merge `fec83b3fabf37c3f4c0cce39bea6872f39655c36` and its development parent `a7877a3` had identical trees. The [run manifest](reports/retail/run_manifest.json) records the checkout base, current source hashes, configuration and software versions for the real run. The [v0.2 verification record](docs/VALIDATION_0_2.md) refers only to that earlier release.
 
-**All bundled measurements are synthetic. Real Rossmann performance was not measured.** The only supplied train/test/store CSV set was `data/demo`. No credentials, restricted data, network model training, external publishing or competition submissions were used. See [data instructions](docs/DATA.md) for running on official files.
+**Implementation verified. Real-data study executed. Predictive gains were mixed.** On 420 final country-days, seasonal naive had the lowest all-day MAE. Training on eligible zeros increased fixed Ridge MAE. It brought calibrated coverage closer to 90% but increased interval score. Read the [case findings](reports/retail/findings.md) for the UK concentration, weak upper tail and development variation. Real Rossmann performance remains unmeasured. There was no competition submission or publication.
 
-## Checks performed
+## Checks
 
-| Check | Observed outcome |
+| Check | Observed result |
 | --- | --- |
-| `python -m pytest -q` | **65 passed** including all legacy cases |
-| `python -m ruff check src tests scripts` and `python -m ruff format --check src tests scripts` | Passed |
-| `python -m pip check` | No broken requirements |
-| `python -m build --no-isolation` | Built sdist and wheel from that sdist using installed build tools |
-| Editable install and separate wheel installation | Passed. Imported 0.2.0 from a temporary target outside the checkout, using the verified environment's dependencies |
-| Wheel entry points | A fresh quick study reproduced `bounds.csv` byte for byte. Module `predict` reproduced all 504 legacy submission rows byte for byte |
-| `python scripts/execute_notebooks.py --engine inprocess` | 12 independent subprocess kernels in 44.4 s. **83 of 83** code cells executed with outputs, 22 embedded PNGs, zero errors, zero stderr and zero skipped cells |
-| Synthetic release evidence | Both run manifests record source and output SHA-256 values. The release packager validates those digests and every archive member against the package manifest |
+| Baseline before source edits | 65 tests passed. |
+| Full suite | **82 passed** in 11.69 seconds, including the original 65 and 17 additional tests. A first pass exposed a hardcoded stress-generator version. Newly generated stress metadata now uses the installed version. |
+| Ruff checks and format | Passed across 39 Python files. |
+| Environment | Editable install and clean wheel install passed `pip check`. See the [direct dependency snapshot](requirements-tested.txt). |
+| Source and wheel builds | Built sdist and wheel from that sdist using `python -m build --no-isolation`. Verified packaged Python files against the checkout. |
+| Clean installation | Installed the wheel outside the checkout into a fresh environment with base dependencies only. No python-calamine or notebook packages. The installed CLI reproduced both UCI forecast CSVs byte for byte from the prepared panel. The installed CLI matched all seven replay tables. |
+| Independent notebooks | `python scripts/execute_notebooks.py --engine inprocess` ran 14 fresh subprocess kernels in 44.5 seconds. All 98 code cells executed sequentially with outputs. 26 embedded PNGs, no errors or stderr outputs. All passed nbformat validation. Chapters 12–13 replay measured evidence and use separate synthetic examples. |
+| Synthetic compatibility | The quick study reproduced all 20,496 development prediction rows and final interval metrics. Only the versioned model ID changed in the 504 calibration and 504 final records. Fresh wheel and editable runs agreed byte for byte on the new bounds. |
+| Legacy commands | `demo` and `run` selected Ridge, with holdout RMSPE 0.086306. All 7,560 out-of-fold rows and 504 submission rows matched the old report. `predict` from a reloaded trusted artifact matched the saved submission. The clean wheel also ran the demo and module reload. |
 
-The project CI runs pytest and Ruff. No separate type checker is configured. Local checks used Python 3.12 only. The default socket-based Jupyter engine and interactive JupyterLab UI were not exercised. During development the runner dropped parentless stream messages and notebook 11 used an optional styling dependency. Both issues were fixed before the successful complete run. Every saved notebook passed nbformat validation, sequential execution-count and synthetic provenance checks. See [tested versions](requirements-tested.txt). Timings describe one machine and vary with simultaneous work and numerical libraries.
+The tests cover hand-summed lines, omitted days, overlap and duplicates, cohort changes under future mutations, pinned downloads, immutability, nondefault horizons, exact calendar gaps, unsupported features, population and objective compatibility, closure overrides, cache separation, temporal search, resource failures, frozen fit identity, crossing repair, finite ranks, suppressed subgroups, undefined ratios, calendar-block pairing, source and output hashes, and reload. Changing final outcomes left selection, forecasts, calibration and fixed-input bounds unchanged. Changing calibration labels could change the correction and the final history. Fixture outputs are test evidence only.
 
-### Correctness checks
+## Real-data evidence and costs
 
-- Calendar dates, partial overlapping **training** windows, exact horizon offsets, missing dates, unknown opening status, unseen categories, explicit closure policy and bounded deterministic sampling.
-- Changing labels after an origin cannot change that origin's design. Editing inner validation labels leaves earlier training examples, transformed inputs, fitted statistics and forecasts intact. Editing the first outer block leaves its earlier search and selection intact. Later searches can learn from newly observed labels.
-- Paired forecast keys, aligned eligibility, pooled metrics, zero conventions, normalized inverse-square weights, objective inverses, clipping, seeded grids, trial failures, tie-breaking, undefined metrics and all-failed records.
-- Hand-calculated pinball and interval scores, crossing repair, finite-rank boundary cases, sparse groups, open zeros, frozen fit IDs and separate calibration. Final-label mutation changes evaluation only. Calibration-label mutation can change both interval corrections and the history available at the later issue date.
-- Cold-store exclusion from supervision, feature histories and fitted preprocessing. Replayed frozen scenarios with deliberately damaged inputs, outcome-only shifts and within-date promotion permutations.
-- Cache identity across cutoffs, configurations, seeds and input changes. Model serialization, incompatible package and scikit-learn versions, original ID ordering, immutability of source CSVs and dynamic report horizons.
+The [data card](docs/RETAIL_DATA.md) records source and license verification for Chen's [Online Retail II](https://doi.org/10.24432/C5CG6D). No official Rossmann files were supplied. The [acquisition and audit record](reports/retail/data_audit.json) includes the UTC retrieval time, both original SHA-256 values, sheet ranges and every country eligibility decision. Repeating preparation via the CLI yielded identical daily bytes and left raw hashes unchanged. The audit command reproduced the derived audit. All 14,700 saved point rows and 1,680 saved quantile rows joined to the prepared country-day labels exactly.
 
-## Runs and measurements
+| Step | Elapsed | Process peak RSS | Scope |
+| --- | ---: | ---: | --- |
+| Official acquisition | 52.60 s | Unmeasured | 45,622,418 bytes, both digests checked |
+| Full preparation | 12.39 s | 1,312 MiB | 1,067,371 lines, 7,370 selected country-days |
+| Full reference | 10.86 s | 238 MiB | 60 search fits, 25 learned point fits and 6 quantile fits. 91 completed, zero failures |
+| Quick workflow check | 1.70 s | 174 MiB | 45 fits, two outer origins, zero failures. Same final dates |
 
-The [quick reference](reports/study/run_manifest.json) used the 12-store demo, 8,745 labeled records and a 42-day forecast. It allowed 12 historical origins at stride 21, a 3,000-key fit cap, one thread and 45 boosting iterations. Source train SHA-256 was `87bbbcfdb805856ae5a425b70d41ff0cc28b605436025ca15abcfa24247244c7`. [Exact dates](reports/study/splits.csv) and [candidate records](reports/study/trials.csv) are bundled.
+The full run used one numerical thread. Loading and audit took 0.044 seconds, feature work 0.491, estimator fitting including preprocessing 9.654, prediction 0.380 and scoring plus CSV and HTML generation 0.228. Bookkeeping and hashes account for remaining time. Elapsed time excludes interpreter startup and the final manifest write. Peak memory is the process lifetime high-water mark measured by `getrusage`, including imports. Acquisition was not memory-profiled. Machine load and versions affect timings.
 
-| Run | Verification evidence |
-| --- | --- |
-| Quick, all tasks | 5.45 s in the bundled manifest. 24 inner fits, 2 outer assessments, 1,008 matched development rows per ordinary recipe and 864 positive outcomes. Pooled nested RMSPE 0.088196 |
-| Frozen final block | Selected Ridge with penalty 2. Fit through 2014-10-08. Calibrated on 432 possibly-open rows through 2014-11-19. Final block through 2014-12-31 had 504 rows, 408 positive. RMSPE 0.088199 and MAE 536.83 |
-| Interval diagnostics | Nominal 90%, finite rank 390, one final crossing. Calibrated coverage 83.82% and mean width 4,794.4 on 408 possibly-open rows. Coverage 23.28% under the 1.5× outcome stress |
-| Full synthetic configuration | Completed in 59.3 s with 105 inner fits, four outer blocks, seven candidates and a 60,000-key cap. The thread limit was two with local OpenMP constrained to one. Same final dates as quick. This is a resource and workflow check |
-| Separate stress generator | Completed all quick tasks in 5.7 s. Three calibration and ten final possibly-open zero outcomes. Final coverage 28.2% on the generator's already shifted data |
-| Legacy `demo`, `run`, `predict` | Regenerated the original input files byte for byte. All five models, three folds, 7,560 development predictions. Selected Ridge, holdout RMSPE 0.086306, 504 finite nonnegative predictions in original ID order. Saved and reloaded predictions were identical |
+The [protocol](docs/RETAIL_PROTOCOL.md) was fixed before model comparison. Repeating it after the stress metadata fix left forecasts, splits, selections and all scores identical. The trial and fit logs matched apart from runtime. Repeats and the quick profile are reproducibility checks on already exposed dates. No recipe or calibration rule was revised using final outcomes.
 
-The quick and legacy reports are bundled. Full and stress runs were separate local checks. Their scores share dates with the reference and are not additional independent tests. The legacy and study runs train on different histories. Small numerical changes from the old archived Ridge and random-forest scores occurred on this machine. Comparing the original implementation with the refactored one on the same machine gave identical predictions for all 7,560 development rows.
+## Reproduction and delivery
 
-## Reproduce locally
-
-Use an activated Python 3.12 environment from the repository root. The snapshot includes build, test and headless execution requirements. To use interactive JupyterLab follow the [notebook setup](notebooks/README.md).
+In a fresh Python 3.12 environment, use these commands from the repository root. For a fresh download and measurement follow the [UCI procedure](docs/RETAIL_DATA.md#reproduce-from-the-project-root). Skip acquisition and preparation when reusing verified inputs.
 
 ```bash
 python -m pip install -r requirements-tested.txt
 python -m pip install --no-build-isolation -e .
 python -m pip check
+export OMP_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=1
+python -m pytest -q
 python -m ruff check src tests scripts
 python -m ruff format --check src tests scripts
-python -m pytest -q
+ds-lab rescore --data reports/retail --output reports/replay
+ds-lab study --data data/demo --config configs/study_quick.json --output reports/verify-study
 ds-lab demo --config configs/demo.json --output reports/verify-demo
-ds-lab predict --artifact reports/verify-demo/model.joblib --data reports/verify-demo/demo-data --output reports/replay.csv
-ds-lab study --data data/demo --config configs/study_quick.json --output reports/verify-quick
-ds-lab study --data data/demo --config configs/study_full.json --output reports/verify-full
-ds-lab generate-demo --scenario stress --output reports/verify-stress-input
-ds-lab study --data reports/verify-stress-input --output reports/verify-stress
+ds-lab run --config configs/demo.json --data data/demo --output reports/verify-run
+ds-lab predict --artifact reports/verify-demo/model.joblib --data data/demo --output reports/reloaded.csv
 unset DSLAB_DATA_DIR
 python scripts/execute_notebooks.py --engine inprocess
 python -m build --no-isolation
+python scripts/package_release.py
 ```
 
-The verification host used `LOKY_MAX_CPU_COUNT=1`, `OMP_NUM_THREADS=1` and writable temporary Matplotlib, IPython and Jupyter configuration directories. Notebook execution replaces saved outputs. Run studies in new directories. Reproduction does not require equal timings or a particular winning recipe.
+Use new output directories. Notebook execution replaces saved outputs. Local verification used writable temporary Matplotlib, IPython and Jupyter directories. The optional interactive UI, socket kernels, other platforms and Python 3.11 were not tested locally.
 
-## Release contents
-
-`python scripts/package_release.py` checks evidence and creates `Data_Science_Lab_v0.2.zip` and `PACKAGE_MANIFEST.json`. Use it after reviewing synthetic outputs. It packages source, tests, configurations, synthetic CSVs, reference reports, executed notebooks, documentation, dependency snapshot and license. The manifest hashes the payload excluding itself. The generated local legacy model is omitted and its hash is separately labeled under `excluded_local_artifacts`. The ZIP excludes Git metadata, credential files, environments, caches, built distributions, user runs and restricted raw CSVs.
+The release packager verifies the pinned historical manifests and original evidence, the UCI source credit, configuration, source-file digests and run outputs. It checks all archive members against `PACKAGE_MANIFEST.json` and tests CRCs. The ZIP contains the report, case write-up, forecasts, evaluation labels and diagnostics. It excludes raw and derived input datasets, private data, model binaries, package distributions, caches, environments and Git metadata. MIT covers the code. The [data attribution and changes](docs/RETAIL_DATA.md#source-and-credit) accompany the permitted UCI derivatives.

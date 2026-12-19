@@ -1,4 +1,16 @@
-# Model card · Data Science Lab 0.2.0
+# Model card · Data Science Lab 0.3.0
+
+## UCI Online Retail II
+
+**Use.** Offline comparison of six-week forecasts of observed gross positive invoice value in GBP by customer country. A zero may reflect absent records. Read the [data card](RETAIL_DATA.md) and [protocol](RETAIL_PROTOCOL.md) before interpreting scores. No stock, margin, operating schedule or fulfillment data support a purchasing rule or an estimate of business value.
+
+**Inputs and fitting.** The cohort was frozen from the first year. Known inputs are the country, deterministic calendar, lead, and history assumed available by the end of the issue date. The log1p Ridge and histogram models use squared loss on the transformed scale. Inverting a log prediction can understate large amounts. Original-scale gradient boosting estimates three quantiles with pinball loss. The training population and fit cutoff are recorded for each model. The last learned fits use labels through 15 September 2011. Calibration and final forecasts share fitted preprocessing and parameters.
+
+**Evidence.** Seasonal naive had the lowest final all-day MAE, £2,458.46 on 420 country-days. The selected booster scored £3,537.35. Removing the largest market changes their ordering. Including zero outcomes hurt final fixed Ridge MAE. Nonnegative quantiles predicted a zero median on every final key. Their nominal 90% bands covered 88.8% overall and 35.7% in the UK. Positive-only calibrated bands covered 82.4% overall with a better interval score. [Results](../reports/retail/findings.md) apply to this particular selection of series, time span and observation process.
+
+**Risks.** No live use is validated. Check data latency, missing batches, duplicate policies, geographic mix and shifts in high-value invoices. Inspect coverage and upper-tail misses on positive days separately. New recipes require new calibration evidence and a later assessment block. The workbook has no versioned operating metadata. Changes to aggregation or the selected cohort alter the target population.
+
+## Historical store models · v0.2
 
 ## Intended use
 

@@ -1,4 +1,8 @@
-# How the forecasting experiments work
+# Two retail forecasting problems
+
+The [v0.3 protocol](RETAIL_PROTOCOL.md) specifies all-day MAE, paired date-block resampling and frozen quantile comparisons for a country calendar. See the [case findings](../reports/retail/findings.md). The sections below describe the original **store** experiments and their separate scoring rules.
+
+## How the store experiments work
 
 The question is how well we can issue an entire block of daily sales forecasts at once. If the latest observation is on date $o$, the request covers $o+1$ through $o+H$. All stores use the same information cutoff. Tomorrow's realized sales cannot update the rest of this order. Static metadata and the supplied calendar, opening and promotion plans are assumed available on $o$. No same-day customer counts, IDs or future sales enter the design.
 

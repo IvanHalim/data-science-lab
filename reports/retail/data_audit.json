@@ -1,0 +1,461 @@
+{
+  "sheets": [
+    {
+      "name": "Year 2009-2010",
+      "rows": 525461,
+      "start": "2009-12-01 07:45:00",
+      "end": "2010-12-09 20:01:00",
+      "overlap_lines": 22523,
+      "missing": {
+        "Invoice": 0,
+        "StockCode": 0,
+        "Description": 2928,
+        "Quantity": 0,
+        "InvoiceDate": 0,
+        "Price": 0,
+        "Customer ID": 107927,
+        "Country": 0
+      },
+      "distinct_invoices": 28816,
+      "repeated_invoice_lines": 496645,
+      "distinct_stock_codes": 4631,
+      "nondigit_stock_prefix": 3097,
+      "invoices_with_multiple_countries": 0,
+      "trimmed_country_lines": 0,
+      "countries": [
+        "Australia",
+        "Austria",
+        "Bahrain",
+        "Belgium",
+        "Bermuda",
+        "Brazil",
+        "Canada",
+        "Channel Islands",
+        "Cyprus",
+        "Denmark",
+        "EIRE",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hong Kong",
+        "Iceland",
+        "Israel",
+        "Italy",
+        "Japan",
+        "Korea",
+        "Lebanon",
+        "Lithuania",
+        "Malta",
+        "Netherlands",
+        "Nigeria",
+        "Norway",
+        "Poland",
+        "Portugal",
+        "RSA",
+        "Singapore",
+        "Spain",
+        "Sweden",
+        "Switzerland",
+        "Thailand",
+        "USA",
+        "United Arab Emirates",
+        "United Kingdom",
+        "Unspecified",
+        "West Indies"
+      ],
+      "cancellations": 10206,
+      "adjustment_prefix_A": 3,
+      "nonpositive_quantity": 12326,
+      "nonpositive_price": 3690,
+      "repeated_lines": 6865,
+      "repeated_lines_included": 6478,
+      "included_lines": 486444,
+      "included_gbp": 9812525.874,
+      "disposition": {
+        "invalid_date": 0,
+        "other_sheet": 22523,
+        "outside_calendar": 3223,
+        "missing_country": 0,
+        "missing_invoice": 0,
+        "cancellation": 9767,
+        "other_nonnumeric_invoice": 3,
+        "missing_stock": 0,
+        "invalid_quantity": 2050,
+        "invalid_price": 1451,
+        "included": 486444
+      }
+    },
+    {
+      "name": "Year 2010-2011",
+      "rows": 541910,
+      "start": "2010-12-01 08:26:00",
+      "end": "2011-12-09 12:50:00",
+      "overlap_lines": 22523,
+      "missing": {
+        "Invoice": 0,
+        "StockCode": 0,
+        "Description": 1454,
+        "Quantity": 0,
+        "InvoiceDate": 0,
+        "Price": 0,
+        "Customer ID": 135080,
+        "Country": 0
+      },
+      "distinct_invoices": 25900,
+      "repeated_invoice_lines": 516010,
+      "distinct_stock_codes": 4070,
+      "nondigit_stock_prefix": 2996,
+      "invoices_with_multiple_countries": 0,
+      "trimmed_country_lines": 0,
+      "countries": [
+        "Australia",
+        "Austria",
+        "Bahrain",
+        "Belgium",
+        "Brazil",
+        "Canada",
+        "Channel Islands",
+        "Cyprus",
+        "Czech Republic",
+        "Denmark",
+        "EIRE",
+        "European Community",
+        "Finland",
+        "France",
+        "Germany",
+        "Greece",
+        "Hong Kong",
+        "Iceland",
+        "Israel",
+        "Italy",
+        "Japan",
+        "Lebanon",
+        "Lithuania",
+        "Malta",
+        "Netherlands",
+        "Norway",
+        "Poland",
+        "Portugal",
+        "RSA",
+        "Saudi Arabia",
+        "Singapore",
+        "Spain",
+        "Sweden",
+        "Switzerland",
+        "USA",
+        "United Arab Emirates",
+        "United Kingdom",
+        "Unspecified"
+      ],
+      "cancellations": 9288,
+      "adjustment_prefix_A": 3,
+      "nonpositive_quantity": 10624,
+      "nonpositive_price": 2517,
+      "repeated_lines": 5268,
+      "repeated_lines_included": 5219,
+      "included_lines": 528478,
+      "included_gbp": 10454701.884,
+      "disposition": {
+        "invalid_date": 0,
+        "other_sheet": 0,
+        "outside_calendar": 1633,
+        "missing_country": 0,
+        "missing_invoice": 0,
+        "cancellation": 9281,
+        "other_nonnumeric_invoice": 3,
+        "missing_stock": 0,
+        "invalid_quantity": 1336,
+        "invalid_price": 1179,
+        "included": 528478
+      }
+    }
+  ],
+  "revision": "uci-502-v1",
+  "capabilities": {
+    "calendar": true,
+    "country": true,
+    "history": true,
+    "opening_plan": false,
+    "promotions": false,
+    "holidays": false,
+    "store_metadata": false,
+    "competition": false,
+    "assortment": false
+  },
+  "calendar": {
+    "start": "2009-12-02",
+    "end": "2011-12-08",
+    "timestamp": "InvoiceDate as written, no timezone conversion",
+    "absence": "Zero observed gross value. Opening and feed completeness unknown.",
+    "ownership": "First sheet through 2010-11-30. Second sheet from 2010-12-01."
+  },
+  "target": "Sum Quantity \u00d7 Price in GBP, positive finite values, numeric invoice, nonblank stock code and country. Retain within-sheet repeats and missing customer IDs.",
+  "cohort": [
+    "United Kingdom",
+    "Germany",
+    "EIRE",
+    "France",
+    "Netherlands",
+    "Spain",
+    "Belgium",
+    "Sweden",
+    "Switzerland",
+    "Australia"
+  ],
+  "countries": [
+    {
+      "Country": "United Kingdom",
+      "prefix_days": 298,
+      "decision": "selected"
+    },
+    {
+      "Country": "Germany",
+      "prefix_days": 183,
+      "decision": "selected"
+    },
+    {
+      "Country": "EIRE",
+      "prefix_days": 168,
+      "decision": "selected"
+    },
+    {
+      "Country": "France",
+      "prefix_days": 127,
+      "decision": "selected"
+    },
+    {
+      "Country": "Netherlands",
+      "prefix_days": 93,
+      "decision": "selected"
+    },
+    {
+      "Country": "Spain",
+      "prefix_days": 52,
+      "decision": "selected"
+    },
+    {
+      "Country": "Belgium",
+      "prefix_days": 41,
+      "decision": "selected"
+    },
+    {
+      "Country": "Sweden",
+      "prefix_days": 39,
+      "decision": "selected"
+    },
+    {
+      "Country": "Switzerland",
+      "prefix_days": 33,
+      "decision": "selected"
+    },
+    {
+      "Country": "Australia",
+      "prefix_days": 32,
+      "decision": "selected"
+    },
+    {
+      "Country": "Portugal",
+      "prefix_days": 32,
+      "decision": "outside prefix rank cap"
+    },
+    {
+      "Country": "Austria",
+      "prefix_days": 23,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Denmark",
+      "prefix_days": 23,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Italy",
+      "prefix_days": 23,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Channel Islands",
+      "prefix_days": 22,
+      "decision": "unspecified or regional bucket"
+    },
+    {
+      "Country": "Cyprus",
+      "prefix_days": 19,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Finland",
+      "prefix_days": 13,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Greece",
+      "prefix_days": 13,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Japan",
+      "prefix_days": 13,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "USA",
+      "prefix_days": 13,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "United Arab Emirates",
+      "prefix_days": 10,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Unspecified",
+      "prefix_days": 9,
+      "decision": "unspecified or regional bucket"
+    },
+    {
+      "Country": "Norway",
+      "prefix_days": 8,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Poland",
+      "prefix_days": 8,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Bahrain",
+      "prefix_days": 7,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Hong Kong",
+      "prefix_days": 4,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Malta",
+      "prefix_days": 3,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "RSA",
+      "prefix_days": 3,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Canada",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Israel",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Korea",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Lithuania",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Nigeria",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Singapore",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Thailand",
+      "prefix_days": 2,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Bermuda",
+      "prefix_days": 1,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Brazil",
+      "prefix_days": 1,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Iceland",
+      "prefix_days": 1,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "Lebanon",
+      "prefix_days": 1,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "West Indies",
+      "prefix_days": 1,
+      "decision": "unspecified or regional bucket"
+    },
+    {
+      "Country": "Czech Republic",
+      "prefix_days": 0,
+      "decision": "too few prefix days"
+    },
+    {
+      "Country": "European Community",
+      "prefix_days": 0,
+      "decision": "unspecified or regional bucket"
+    },
+    {
+      "Country": "Saudi Arabia",
+      "prefix_days": 0,
+      "decision": "too few prefix days"
+    }
+  ],
+  "cohort_cutoff": "2010-11-30",
+  "selection": {
+    "minimum_active_days": 30,
+    "limit": 10,
+    "order": "Prefix active days descending, then country ascending"
+  },
+  "country_case_variants": [],
+  "selected_lines": 998422,
+  "selected_gbp": 19729791.548,
+  "daily_rows": 7370,
+  "no_included_days": 5085,
+  "no_raw_days": 4860,
+  "source": "UCI Online Retail II \u2014 daily gross positive invoiced value by customer country (GBP)",
+  "retrieval": {
+    "landing_page": "https://archive.ics.uci.edu/dataset/502/online+retail+ii",
+    "download_url": "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip",
+    "attribution": "Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning Repository.",
+    "doi": "https://doi.org/10.24432/C5CG6D",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "archive_sha256": "572e36277c2390fbfde10664750731e0a86f55e33470d91919085f0408e67bfb",
+    "workbook": "online_retail_II.xlsx",
+    "workbook_sha256": "bcbe73b35f5b7babf197fb0cb983a11f5d9ff929078d4aa53d171b1f2df2e980",
+    "retrieved_utc": "2026-12-19T19:23:14.515198+00:00",
+    "resolved_url": "https://archive.ics.uci.edu/static/public/502/online+retail+ii.zip",
+    "archive_bytes": 45622418,
+    "workbook_bytes": 45622278,
+    "acquisition_seconds": 52.598685542005114
+  },
+  "daily_sha256": "2f378fe14bd29e094e0325a789f4bfeea2bc0d51f793f7618cdbd7a69eea7626",
+  "resources": {
+    "preparation_seconds": 12.38788816700253,
+    "process_peak_rss_mib": 1312.28125,
+    "python": "3.12.16",
+    "python-calamine": "0.11.0",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5"
+  }
+}

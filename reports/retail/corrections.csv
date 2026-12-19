@@ -1,0 +1,3 @@
+population,model_id,fit_cutoff,calibration_origin,final_origin,nominal,calibration_rows,calibration_zero,rank,adjustment,calibration_crossings,evaluation_crossings
+nonnegative,bc40e896859353704f4cc320+0cdd71383c5ccc6f1ac2fc0c+fbcca0815c3fbec1fa40b63b,2011-09-15,2011-09-15,2011-10-27,0.9,420,263,379,0.0,0,0
+positive,4b273ffdfb812f802849f14c+bd32543a2c044940597835ee+f556cf28bc628aa5e7e16ee2,2011-09-15,2011-09-15,2011-10-27,0.9,420,263,379,240.48120674492375,0,0

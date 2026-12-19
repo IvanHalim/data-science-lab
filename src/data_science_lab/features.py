@@ -24,6 +24,22 @@ def safe_lag_days(horizon_days):
     return int(math.ceil(horizon_days / 7) * 7)
 
 
+def calendar_features(date):
+    """Shared calendar features computed solely from target dates."""
+    x = pd.DataFrame(index=date.index)
+    x["DayOfWeek"] = date.dt.dayofweek + 1
+    x["Month"] = date.dt.month
+    x["DayOfMonth"] = date.dt.day
+    x["WeekOfYear"] = date.dt.isocalendar().week.astype(float)
+    x["TimeYears"] = (date - pd.Timestamp("2013-01-01")).dt.days / 365.25
+    x["YearSin"] = np.sin(2 * np.pi * date.dt.dayofyear / 365.25)
+    x["YearCos"] = np.cos(2 * np.pi * date.dt.dayofyear / 365.25)
+    x["WeekSin"] = np.sin(2 * np.pi * date.dt.dayofweek / 7)
+    x["WeekCos"] = np.cos(2 * np.pi * date.dt.dayofweek / 7)
+    x["MonthEnd"] = date.dt.is_month_end.astype(float)
+    return x.astype(float)
+
+
 def make_features(rows, history, horizon_days=42, include_history=True):
     """Return features in input row order, with a fresh RangeIndex.
 
@@ -44,16 +60,7 @@ def make_features(rows, history, horizon_days=42, include_history=True):
         x[col] = pd.to_numeric(r[col], errors="raise").astype(float)
     x["Open"] = r.Open.fillna(1).astype(float)
     x["OpenMissing"] = r.Open.isna().astype(float)
-    x["DayOfWeek"] = date.dt.dayofweek + 1
-    x["Month"] = date.dt.month
-    x["DayOfMonth"] = date.dt.day
-    x["WeekOfYear"] = date.dt.isocalendar().week.astype(float)
-    x["TimeYears"] = (date - pd.Timestamp("2013-01-01")).dt.days / 365.25
-    x["YearSin"] = np.sin(2 * np.pi * date.dt.dayofyear / 365.25)
-    x["YearCos"] = np.cos(2 * np.pi * date.dt.dayofyear / 365.25)
-    x["WeekSin"] = np.sin(2 * np.pi * date.dt.dayofweek / 7)
-    x["WeekCos"] = np.cos(2 * np.pi * date.dt.dayofweek / 7)
-    x["MonthEnd"] = date.dt.is_month_end.astype(float)
+    x = pd.concat([x, calendar_features(date)], axis=1)
     x["LogCompetitionDistance"] = np.log1p(r.CompetitionDistance)
     comp_date = pd.to_datetime(
         {"year": r.CompetitionOpenSinceYear, "month": r.CompetitionOpenSinceMonth, "day": 1},

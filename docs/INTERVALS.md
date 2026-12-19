@@ -1,5 +1,13 @@
 # Quantiles, calibration and drift
 
+## Why the training population matters
+
+Take five equally likely outcomes, £0, £10, £20, £30 and £40. The 10th percentile is the smallest value whose cumulative probability reaches 0.10. The mass at £0 is 20%, so this quantile is £0. Remove zeros and the conditional 10th percentile is £10. Clipping the latter at zero still gives £10. A nonnegative output constraint cannot identify the probability of no recorded activity.
+
+The [v0.3 comparison](../reports/retail/findings.md) repeats the same quantile recipe on positive and nonnegative keys. Each arm uses its own fixed fit and correction. All country-days enter calibration and assessment. There is no closure information. Use [chapter 13](../notebooks/13_zero_outcomes.ipynb) to reconstruct coverage and score by country, lead week and outcome, including the all-zero median forecasts. Below 25 observations only counts are reported for these subgroups. No residual alternative or artificial level shift enters the real comparison.
+
+## Store experiments · v0.2
+
 A point estimate cannot tell a planner how much room to leave for an unusually busy day. Use the [worked notebook](../notebooks/10_quantiles_and_drift.ipynb) to compare three intervals on the same issued forecasts. The [legacy experiment](METHODS.md) retains its exploratory development-residual calculation for reproducibility.
 
 ## What is fixed when

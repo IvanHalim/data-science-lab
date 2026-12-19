@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-20
+
+- Added explicit acquisition and full-sheet preparation for UCI Online Retail II, a frozen country cohort, an availability contract and a public-data study through the existing CLI.
+- Added nonnegative supervision alongside the positive-only default. Kept known closures, positive-target RMSPE and legacy configurations intact. Newly generated synthetic stress metadata tracks the package version.
+- Compared seven point recipes and two quantile populations using paired keys, bounded temporal searches, calendar-block resampling, separate calibration and frozen learned models.
+- Added a real reference run, offline rescoring, data and model cards, findings, two executed companions and source-specific release checks. The original v0.2 synthetic evidence remains historical.
+
 ## 0.2.0 — 2026-12-14
 
 - Added the study command, two resource budgets, pooled origin and horizon models, bounded key sampling and an aligned fixed-lag comparison.

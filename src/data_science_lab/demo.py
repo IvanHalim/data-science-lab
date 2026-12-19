@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import __version__
+
 
 def generate_demo(
     directory, n_stores=12, train_days=730, horizon_days=42, seed=42, *, scenario="legacy"
@@ -125,7 +127,7 @@ def generate_demo(
     }
     if scenario == "stress":
         info.update(
-            version="0.2.0",
+            version=__version__,
             scenario=scenario,
             shift_start=str(final_start.date()),
             description="Synthetic store-specific volatility, ten-day history gaps, open zeros and a 1.5x final level shift.",

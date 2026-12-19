@@ -1,6 +1,10 @@
 # Data provenance and acquisition
 
-**Real Rossmann performance is unmeasured.** The workspace at verification contained the synthetic demonstration only. The code reads local files. It never signs in, downloads data or submits forecasts automatically.
+For the v0.3 case, read the [Online Retail II data card](RETAIL_DATA.md) and [study protocol](RETAIL_PROTOCOL.md). The explicit `acquire-retail` command downloads the public UCI archive. Raw inputs stay local. Country-days without qualifying lines carry zero observed GBP, with opening status unknown.
+
+## Store datasets
+
+**Real Rossmann performance is unmeasured.** The bundled store files are synthetic. These workflows read local CSVs and never sign in, download competition data or submit forecasts automatically.
 
 ## Run on the official CSVs
 

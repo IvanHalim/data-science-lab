@@ -1,3 +1,5 @@
 include configs/demo.json configs/rossmann.json configs/study_quick.json configs/study_full.json
 include data/demo/dataset_info.json data/demo/train.csv data/demo/test.csv data/demo/store.csv data/demo/sample_submission.csv
 include requirements-tested.txt
+include configs/retail_quick.json configs/retail_full.json
+include docs/*.md CHANGELOG.md VALIDATION.md

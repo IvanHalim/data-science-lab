@@ -1,8 +1,40 @@
 # Retail forecasting walkthrough
 
 Each notebook starts independently. Run the cells from the top with the
-project environment selected. The saved results use **synthetic sales**.
-Read the source label, store IDs and dates at the start of each analysis.
+project environment selected. Chapters 00–11 use **synthetic sales** by
+default. Chapters 12–13 combine small, explicitly synthetic exercises with
+**recorded real forecasts** from UCI Online Retail II. No chapter needs a
+download or a competition account after installation.
+
+## Real transactions
+
+Start here for the v0.3 case study. Use [the protocol](../docs/RETAIL_PROTOCOL.md)
+to identify the outcome, population and reserved dates before inspecting
+the final assessment.
+
+| Notebook | Question |
+| --- | --- |
+| [12 · From real transactions to a forecasting contract](12_retail_contract.ipynb) | Which lines count, which countries enter the forecast and how much does one large series shape the benchmark? |
+| [13 · Zero outcomes and uncertainty](13_zero_outcomes.ipynb) | How does including zeros change point error, coverage and interval score on the same country-days? |
+
+Both read the bundled [reference run](../reports/retail/). Chapter 12 audits
+the source and rechecks development predictions. Chapter 13 reconstructs
+the diagnostics from saved forecasts and calibration labels. Re-executing
+the notebooks repeats these calculations. A fresh study requires the
+optional workbook reader and a separate explicit run.
+
+```bash
+python -m pip install -e '.[retail]'
+ds-lab acquire-retail --output data/raw/uci
+ds-lab prepare-retail --data data/raw/uci --output data/derived/uci
+ds-lab study --source retail --config configs/retail_full.json --data data/derived/uci --output reports/my-retail
+```
+
+Use new or empty destinations. If the verified source and derived panel are
+already present, skip their creation. For offline rescoring from the shell,
+run `ds-lab rescore --data reports/retail --output reports/replay`. See
+[source attribution and preparation](../docs/RETAIL_DATA.md) and
+[recorded findings](../reports/retail/findings.md).
 
 ## Original fixed-lag path
 
@@ -29,7 +61,7 @@ The [quick settings](../configs/study_quick.json) use the entire date span
 with a separate calibration block and a later final evaluation. Studies use
 two nonoverlapping outer blocks and two earlier inner blocks per search.
 Each fit uses at most 3,000 examples from at most 12 historical origins.
-The notebooks use the lowest 12 store IDs at most. External data therefore
+Chapters 00–11 use the lowest 12 store IDs at most. External data therefore
 produce a subset experiment even when the CLI can process every store.
 
 | Notebook | Question |
@@ -53,13 +85,13 @@ python -m pip install -e '.[notebooks]'
 python -m jupyterlab
 ```
 
-To opt into [your downloaded CSVs](../docs/DATA.md), launch Jupyter with
+To opt into [your downloaded CSVs](../docs/DATA.md) for chapters 00–11, launch Jupyter with
 `DSLAB_DATA_DIR=data/raw/rossmann python -m jupyterlab`. Relative paths
 resolve from the repository root. The notebooks never download competition
 files. Keep private data and any derived notebook outputs local.
 
 The executor **writes outputs back into each notebook**. To reproduce the
-synthetic walkthrough, unset `DSLAB_DATA_DIR` before running it. Choose one
+bundled walkthroughs, unset `DSLAB_DATA_DIR` before running it. Choose one
 engine. The default launches a new Jupyter kernel per notebook. The
 in-process option uses a new worker for each notebook without kernel sockets.
 

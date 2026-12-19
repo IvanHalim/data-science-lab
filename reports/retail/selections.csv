@@ -1,0 +1,11 @@
+search,candidate,recipe,family,mae,params,selected_overall,last_validation
+outer_1,c000,ridge_tuned,ridge,1774.1004639759603,"{""alpha"":2.0}",False,2011-03-31
+outer_1,c003,boost_tuned,hist_boosting,1043.4317130231384,"{""learning_rate"":0.07,""max_iter"":80,""max_leaf_nodes"":19}",True,2011-03-31
+outer_2,c000,ridge_tuned,ridge,1688.3022257626603,"{""alpha"":2.0}",False,2011-05-12
+outer_2,c003,boost_tuned,hist_boosting,1013.5861195014257,"{""learning_rate"":0.07,""max_iter"":80,""max_leaf_nodes"":19}",True,2011-05-12
+outer_3,c000,ridge_tuned,ridge,1686.4586625821728,"{""alpha"":2.0}",False,2011-06-23
+outer_3,c005,boost_tuned,hist_boosting,1326.4415790157934,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2011-06-23
+outer_4,c000,ridge_tuned,ridge,1561.0289458232076,"{""alpha"":2.0}",False,2011-08-04
+outer_4,c005,boost_tuned,hist_boosting,1378.0819484826056,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2011-08-04
+selection,c000,ridge_tuned,ridge,1438.0111581342594,"{""alpha"":2.0}",False,2011-09-15
+selection,c005,boost_tuned,hist_boosting,1268.7594435841122,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2011-09-15

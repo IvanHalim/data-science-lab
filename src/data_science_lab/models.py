@@ -21,8 +21,8 @@ def make_pipeline(X, family, params, seed, *, n_jobs=1, quantile=None):
         or set(params) - PARAMETERS[family]
     ):
         raise ValueError(f"Unsupported family or parameters for {family}: {params}")
-    numeric = [c for c in X if c not in CATEGORICAL]
-    categorical = [c for c in CATEGORICAL if c in X]
+    categorical = [c for c in (*CATEGORICAL, "Country") if c in X]
+    numeric = [c for c in X if c not in categorical]
     if family in ("ridge", "random_forest"):
         if quantile is not None:
             raise ValueError("Quantile fitting requires hist_boosting")

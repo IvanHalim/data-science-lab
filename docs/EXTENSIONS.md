@@ -1,4 +1,8 @@
-# Experiments beyond v0.2
+# Experiments beyond v0.3
+
+The [real study](../reports/retail/findings.md) exposed this final period. A new study could examine a hurdle model, series-specific scaling or a longer seasonal baseline after reserving new observations. Check whether the fitted median differentiates high-value series and whether interval coverage persists on positive days. Compare the existing 7/14/28-day resamples across additional assessment origins before making stronger claims.
+
+## Further store investigations
 
 Start with a written hypothesis and a development-only run. Fix the forecast keys and score population before examining outcomes. The [walkthrough](../notebooks/README.md) covers the implemented studies.
 

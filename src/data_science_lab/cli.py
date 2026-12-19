@@ -14,7 +14,7 @@ from .study import run_study
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Data Science Lab: Rossmann-style fixed-origin forecasting"
+        description="Data Science Lab: fixed-origin retail forecasting"
     )
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("demo", help="Generate synthetic data and run the complete experiment")
@@ -27,16 +27,29 @@ def main(argv=None):
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--scenario", choices=["legacy", "stress"], default="legacy")
     study = sub.add_parser("study", help="Run the temporal study or selected investigations")
-    study.add_argument("--data", type=Path, default=Path("data/demo"))
+    study.add_argument("--source", choices=("stores", "retail"), default="stores")
+    study.add_argument("--data", type=Path)
     study.add_argument("--config", type=Path)
     study.add_argument("--output", type=Path, required=True, help="New or empty directory")
-    study.add_argument("--tasks", choices=TASKS, nargs="+", default=TASKS)
+    study.add_argument("--tasks", choices=TASKS, nargs="+", help="Store studies only")
+    acquire = sub.add_parser(
+        "acquire-retail", help="Download the pinned UCI Online Retail II archive"
+    )
+    acquire.add_argument("--output", type=Path, required=True)
+    for command, help_text in (
+        ("prepare-retail", "Audit and aggregate the complete UCI workbook"),
+        ("rescore", "Verify and rescore saved UCI forecasts offline"),
+    ):
+        action = sub.add_parser(command, help=help_text)
+        action.add_argument("--data", type=Path, required=True)
+        action.add_argument("--output", type=Path, required=True)
     run = sub.add_parser("run", help="Compare, evaluate, refit, report, and write a submission")
     run.add_argument("--data", type=Path, required=True)
     run.add_argument("--output", type=Path, required=True)
     run.add_argument("--config", type=Path)
     audit = sub.add_parser("audit", help="Validate the CSV contract and print a quality report")
     audit.add_argument("--data", type=Path, required=True)
+    audit.add_argument("--source", choices=("stores", "retail"), default="stores")
     predict = sub.add_parser("predict", help="Predict from a trusted local saved artifact")
     predict.add_argument("--artifact", type=Path, required=True)
     predict.add_argument(
@@ -50,13 +63,48 @@ def main(argv=None):
     try:
         if args.command == "generate-demo":
             print(generate_demo(args.output, seed=args.seed, scenario=args.scenario))
+        elif args.command in ("acquire-retail", "prepare-retail"):
+            from .retail_data import acquire, prepare
+
+            record = (
+                acquire(args.output)
+                if args.command == "acquire-retail"
+                else prepare(args.data, args.output)
+            )
+            print(json.dumps(record, indent=2))
+        elif args.command == "rescore":
+            from .retail_run import rescore
+
+            replay = rescore(args.data, args.output)
+            changed = [k for k, v in replay["identical"].items() if not v]
+            if changed:
+                raise ValueError(
+                    f"Replay written to {args.output}. Output hashes differ for {changed}"
+                )
+            print(f"All {len(replay['identical'])} tables matched in {args.output}")
         elif args.command == "study":
             cfg = StudyConfig.from_json(args.config) if args.config else StudyConfig()
-            manifest = run_study(args.data, args.output, cfg, tasks=args.tasks)
+            if args.source == "retail":
+                from .retail_run import run_retail
+
+                if args.data is None or args.tasks or not args.config:
+                    raise ValueError(
+                        "Specify --data, --config and omit --tasks for the retail study"
+                    )
+                manifest = run_retail(args.data, args.output, cfg)
+            else:
+                manifest = run_study(
+                    args.data or Path("data/demo"), args.output, cfg, tasks=args.tasks or TASKS
+                )
             print(f"{manifest['source']} | {manifest['elapsed_seconds']:.1f}s")
             print(f"Report: {args.output / 'report.html'}")
         elif args.command == "audit":
-            print(json.dumps(load_dataset(args.data).audit, indent=2))
+            if args.source == "retail":
+                from .retail_data import load_retail
+
+                print(json.dumps(load_retail(args.data)[1], indent=2))
+            else:
+                print(json.dumps(load_dataset(args.data).audit, indent=2))
         elif args.command == "predict":
             # joblib uses pickle: load only artifacts you created or trust.
             if (
@@ -99,5 +147,5 @@ def main(argv=None):
                 f"Selected: {result['selected_model']}; holdout RMSPE: {result['holdout_metrics']['rmspe']:.4f}"
             )
             print(f"Report: {args.output / 'report.html'}")
-    except (ValueError, FileNotFoundError, TypeError) as error:
+    except (ValueError, OSError, TypeError) as error:
         parser.exit(2, f"Error: {error}\n")

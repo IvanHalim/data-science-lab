@@ -7,7 +7,7 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from threadpoolctl import threadpool_limits
 
-from .features import FORBIDDEN, make_features, safe_lag_days
+from .features import FORBIDDEN, calendar_features, make_features, safe_lag_days
 from .models import make_pipeline
 
 KEY = ["Store", "forecast_origin", "horizon_day"]
@@ -82,7 +82,17 @@ def make_future(rows, origin, horizon_days):
     return examples
 
 
-def make_training(frame, cutoff, *, horizon_days, stride, max_origins, max_training_rows, seed):
+def make_training(
+    frame,
+    cutoff,
+    *,
+    horizon_days,
+    stride,
+    max_origins,
+    max_training_rows,
+    seed,
+    population="positive",
+):
     """Sample *positions* in a virtual concatenation of label windows before expanding rows."""
     for name, value in (
         ("horizon_days", horizon_days),
@@ -107,8 +117,11 @@ def make_training(frame, cutoff, *, horizon_days, stride, max_origins, max_train
         raise ValueError("Insufficient history for a training origin and horizon")
     if observed.duplicated(["Date", "Store"]).any():
         raise ValueError("Duplicate Store/Date in training history")
-    positive = observed.Sales.gt(0) & observed.Open.fillna(1).ne(0)
-    labels = observed.loc[positive].sort_values(["Date", "Store"])
+    if population not in ("positive", "nonnegative"):
+        raise ValueError("population must be positive or nonnegative")
+    valid = observed.Sales.gt(0) if population == "positive" else observed.Sales.ge(0)
+    eligible = valid & observed.Open.fillna(1).ne(0)
+    labels = observed.loc[eligible].sort_values(["Date", "Store"])
     # Anchor at c - H. Take the last grid point strictly before c, including
     # partial windows when stride < H, and work backwards from there.
     latest = cutoff - pd.Timedelta(days=1 + (horizon_days - 1) % stride)
@@ -120,7 +133,7 @@ def make_training(frame, cutoff, *, horizon_days, stride, max_origins, max_train
     ends = (right - left).cumsum()
     total = int(ends[-1])
     if not total:
-        raise ValueError("No eligible positive labels in selected training windows")
+        raise ValueError(f"No eligible {population} labels in selected training windows")
     # Windows are sorted by start and end. Count overlapping labels only once.
     distinct = int((right - np.maximum(left, np.r_[0, right[:-1]])).sum())
     if total > max_training_rows:
@@ -141,6 +154,8 @@ def make_training(frame, cutoff, *, horizon_days, stride, max_origins, max_train
     stats = {
         "origins": [str(o.date()) for o in origins],
         "fitted_origins": [str(o.date()) for o in examples.forecast_origin.unique()],
+        "population": population,
+        "fitted_zeros": int(examples.Sales.eq(0).sum()),
         "eligible_labels": distinct,
         "generated_examples": total,
         "fitted_examples": len(examples),
@@ -219,6 +234,20 @@ def design(examples, history, horizon_days, strategy="direct", groups=GROUPS):
     return select_groups(x, groups)
 
 
+def retail_design(examples, history, horizon_days, *, include_history=True):
+    """UCI has a calendar and a country ID. Ignore every operational or invoice field."""
+    rows = examples.reset_index(drop=True)
+    _check_examples(rows, horizon_days)
+    if rows.Country.isna().any() or not rows.Country.eq(rows.Store).all():
+        raise ValueError("Country must match the internal series key")
+    x = calendar_features(rows.target_date)
+    x["Country"] = rows.Country.astype(str)
+    x["horizon_day"] = rows.horizon_day.astype(float)
+    if include_history:
+        x = pd.concat([x, _history(rows, history, rows.forecast_origin)], axis=1)
+    return x
+
+
 def _positive_values(y):
     values = np.asarray(y, dtype=float)
     if values.ndim != 1 or not values.size or not np.isfinite(values).all() or (values <= 0).any():
@@ -257,10 +286,33 @@ class FittedModel:
 
 
 def fit_model(
-    X, y, *, family="ridge", params=None, objective="log", seed=42, n_jobs=1, quantile=None
+    X,
+    y,
+    *,
+    family="ridge",
+    params=None,
+    objective="log",
+    seed=42,
+    n_jobs=1,
+    quantile=None,
+    population="positive",
 ):
-    """Fit on aligned positive labels. The objective changes only the response or loss."""
-    values = _positive_values(y)
+    """Positive-only by default. Relative weights require a strictly positive population."""
+    if population == "positive":
+        values = _positive_values(y)
+    elif population == "nonnegative":
+        if objective == "relative":
+            raise ValueError("Relative weighting requires the positive population")
+        values = np.asarray(y, dtype=float)
+        if (
+            values.ndim != 1
+            or not values.size
+            or not np.isfinite(values).all()
+            or (values < 0).any()
+        ):
+            raise ValueError("Require a nonempty vector of finite nonnegative sales")
+    else:
+        raise ValueError("population must be positive or nonnegative")
     if len(X) != len(values) or set(X) & (FORBIDDEN | {"target_date", "forecast_origin"}):
         raise ValueError("Misaligned fitting rows or forbidden feature")
     if type(n_jobs) is not int or n_jobs < 1:

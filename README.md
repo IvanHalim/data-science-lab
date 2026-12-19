@@ -1,23 +1,61 @@
-# Data Science Lab · v0.2
+# Data Science Lab · v0.3
 
-**How far can a sales forecast reach from a single information cutoff?** This project follows daily store sales from raw CSVs to an audited forecast. It includes a five-model baseline, a study of model selection and uncertainty, and [12 executed notebooks](notebooks/README.md) with worked examples.
+**Can a six-week forecast handle both quiet days and large invoices?** This CPU study forecasts daily gross positive invoiced value in GBP by customer country. It uses [Daqing Chen’s Online Retail II](https://doi.org/10.24432/C5CG6D), UCI Machine Learning Repository (2012), adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [data card](docs/RETAIL_DATA.md) records the source, filtering, calendar assumptions and changes. Real Rossmann performance remains unmeasured.
 
-**All bundled data and results are synthetic. Real Rossmann performance has not been measured.** The project runs locally on CPU. The demo needs no account, GPU, downloads of competition data or external service.
+[Findings](reports/retail/findings.md) · [Offline report](reports/retail/report.html) · [Study protocol](docs/RETAIL_PROTOCOL.md) · [14 executed notebooks](notebooks/README.md) · [Verification](VALIDATION.md)
 
-[Study findings](reports/study/findings.md) · [Offline report](reports/study/report.html) · [Methodology](docs/METHODS.md) · [Verification](VALIDATION.md)
+## What the real forecasts showed
 
-## Run the study
+The study chose ten countries using activity only through November 2010. The final issue on 27 October 2011 covered the next 42 days. Each forecast used the same information cutoff. Of 420 country-days, 239 had no qualifying transactions. Treating them as £0 measures recorded activity and assumes a complete feed.
 
-Use Python 3.11 or 3.12 from the checkout or extracted ZIP. The following commands use a Unix shell. On Windows activate with `.venv\Scripts\Activate.ps1`.
+| All-day assessment | Development | Final |
+| --- | ---: | ---: |
+| Seasonal naive MAE | £1,399.88 | **£2,458.46** |
+| Tuned histogram boosting MAE | £1,452.82 | £3,537.35 |
+| Positive-only Ridge MAE | £1,960.70 | £3,017.04 |
+| Same Ridge including zeros | £1,657.63 | £4,622.41 |
+
+Seasonal naive had the lowest pooled MAE. Removing the UK, which accounted for 90.1% of final value, reversed its ranking against boosting. Including zeros reduced fixed Ridge MAE in development and increased it in the final block.
+
+For nominal 90% intervals, including zeros increased calibrated coverage from 82.4% to 88.8%. It also **worsened interval score**. All 239 zeros were covered, but only 134 of 181 positive outcomes and 15 of 42 UK days were covered. One final period cannot establish stable accuracy or coverage. [Notebook 13](notebooks/13_zero_outcomes.ipynb) explains why.
+
+## Read, replay or fit
+
+Open the bundled HTML locally with no installation. To recompute all seven scoring tables without a download or training, use Python 3.11 or 3.12 from the checkout or extracted ZIP. The following commands use a Unix shell. On Windows activate with `.venv\Scripts\Activate.ps1`.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install -e .
+ds-lab rescore --data reports/retail --output reports/replay
+```
+
+Replay verifies the input hashes and compares the reconstructed CSVs with the reference. Library versions can affect byte comparisons. Use the [tested environment](requirements-tested.txt) to investigate differences. The equivalent module command is `python -m data_science_lab`.
+
+For a fresh study, install the optional workbook reader. Acquisition downloads only the pinned [official UCI archive](https://archive.ics.uci.edu/dataset/502/online+retail+ii). Use separate new or empty directories. Reuse verified inputs if already present.
+
+```bash
+python -m pip install -e '.[retail]'
+ds-lab acquire-retail --output data/raw/uci
+ds-lab prepare-retail --data data/raw/uci --output data/derived/uci
+ds-lab audit --source retail --data data/derived/uci
+ds-lab study --source retail --data data/derived/uci --config configs/retail_full.json --output reports/my-retail
+```
+
+The reference reads all 1,067,371 source rows, handles overlapping sheets, drops the two boundary days and freezes the cohort before assessment. The full configuration uses four outer blocks, six candidates, 28 historical origins and up to 12,000 examples per fit on one thread. For a workflow check use `configs/retail_quick.json` with a separate output folder. Both configurations use the same final dates. A redesign informed by these results needs new later data.
+
+The [report guide](reports/README.md) maps forecast keys to selection logs, intervals and metrics. The raw and derived input directories stay local. The ZIP contains the credited evaluation aggregates, forecasts, code, diagnostics and walkthroughs.
+
+## Historical synthetic study · v0.2
+
+The original study uses simulated store turnover, supplied opening flags and positive-only supervised fits. The figures below describe the historical demonstration. They are separate from the real country-day study.
+
+```bash
 python -m pip install -e '.[notebooks,dev]'
 ds-lab study --data data/demo --config configs/study_quick.json --output reports/my-study
 ```
 
-Open `reports/my-study/report.html` locally. Use a new or empty directory for each study. For the CLI alone install `python -m pip install -e .`. The equivalent module entry point is `python -m data_science_lab`. An [environment snapshot](requirements-tested.txt) records tested package versions.
+Open `reports/my-study/report.html` locally. Use a new or empty output directory each time. [Historical findings](reports/study/findings.md) · [Historical report](reports/study/report.html) · [Store methodology](docs/METHODS.md)
 
 ### What happened in the reference study?
 
@@ -70,7 +108,7 @@ The legacy `demo` and `run` commands retain their original configurations, calen
 
 The [legacy report](reports/demo/findings.md) includes a submission example. Local model binaries are excluded from the release. Reload only trusted joblib artifacts. The loader checks package and scikit-learn versions after deserialization. Refit older artifacts. Legacy commands replace their standard output files when rerun in the same directory. Keep input directories separate. The generator refuses to overwrite unmarked datasets or a different synthetic scenario.
 
-## Use official data
+## Optional Rossmann files
 
 Follow [acquisition and validation instructions](docs/DATA.md) to place the official files in `data/raw/rossmann/`, then run from the project root.
 
@@ -80,9 +118,9 @@ ds-lab study --data data/raw/rossmann --config configs/study_quick.json --output
 ds-lab run --data data/raw/rossmann --config configs/rossmann.json --output reports/rossmann-forecast
 ```
 
-The study evaluates historical labels. The original forecasting run also writes `submission.csv` for the unlabeled future. No command submits it. Full-panel runs can need several GB of memory and produce large prediction tables. Real observations and any outputs derived from them should stay local.
+The study evaluates historical labels. The original forecasting run also writes `submission.csv` for the unlabeled future. No command submits it. Full-panel runs can need several GB of memory and produce large prediction tables. Keep Rossmann observations and all outputs derived from them local.
 
-## Find the evidence
+## Find the synthetic study evidence
 
 | Study artifact | What to inspect |
 | --- | --- |
@@ -97,7 +135,7 @@ Each study writes only the tables for the requested tasks. [Reports guide](repor
 
 ## Learn and verify
 
-Start `python -m jupyterlab` and follow the [notebook guide](notebooks/README.md). Chapters 00–07 rehearse the original process on earlier dates. Chapters 08–11 cover paired comparisons, nested search, calibration and distribution shifts. For external data set `DSLAB_DATA_DIR` explicitly. Notebook runs use at most 12 stores and overwrite saved outputs.
+Start `python -m jupyterlab` and follow the [notebook guide](notebooks/README.md). Chapters 00–07 rehearse the original process on earlier dates. Chapters 08–11 cover paired comparisons, nested search, calibration and distribution shifts. Chapters 12–13 use the recorded Online Retail II results offline. For external store data in chapters 00–11 set `DSLAB_DATA_DIR` explicitly. Notebook runs use at most 12 stores and overwrite saved outputs.
 
 ```bash
 python -m pytest -q

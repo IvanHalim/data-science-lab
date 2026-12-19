@@ -294,10 +294,9 @@ def run_experiment(data_directory, output_directory, config=None, progress=None)
     }
 
 
-def provenance(dataset):
+def software_provenance():
     return {
         "package_version": __version__,
-        "source": dataset.source,
         "code_sha256": {p.name: sha256(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
         "python": platform.python_version(),
         "dependencies": {
@@ -312,6 +311,13 @@ def provenance(dataset):
                 "threadpoolctl",
             )
         },
+    }
+
+
+def provenance(dataset):
+    return {
+        **software_provenance(),
+        "source": dataset.source,
         "input_sha256": {
             name: sha256(dataset.directory / name)
             for name in ("train.csv", "test.csv", "store.csv", "dataset_info.json")

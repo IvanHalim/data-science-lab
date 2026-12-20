@@ -1,6 +1,18 @@
-# Model card · Data Science Lab 0.3.0
+# Model card · Data Science Lab 0.4.0
 
-## UCI Online Retail II
+## Activity and positive value · v0.4
+
+**Use and scope.** Compare complete six-week forecasts from a single cutoff. The [UCI panel](RETAIL_DATA.md) measures daily gross positive invoiced GBP by customer country. The [external panel](EXTERNAL_DATA.md) measures anonymized, possibly transformed product quantities. Zeros represent absence of qualifying records. Availability of each date's data at close is assumed. Series membership and training populations use only authorized history.
+
+**Distribution.** A histogram classifier minimizes log loss for positive activity on all eligible keys. A second histogram model minimizes squared error on log value for the positive subset, with a separately fitted encoder. The conditional law is lognormal with this log location and the training RMS log residual as a single scale. This assumes common dispersion and symmetric log residuals. The scale can be optimistic in sample, large for stable series or inadequate in the tails. There is no probability recalibration or feedback from assessment outcomes. Exact activity probabilities zero and one are allowed and evaluated by Brier loss.
+
+**Exceptions.** One activity class returns its observed probability. With 1–19 positive keys, the conditional model uses their mean log and population log standard deviation. Zero spread gives a point mass. No positive support means a degenerate forecast at zero, with conditional diagnostics unavailable. The historical positive-only control still requires positive training data. Missing local calibration support triggers the documented [pooled fallback](INTERVALS.md).
+
+**Comparison.** Judge the complete mixture median by all-day MAE against seasonal naive. The mean remains a distinct volume diagnostic. Activity rates, five reliability bins, conditional errors on observed positives and zero-day performance help separate the sources of error. The direct median estimates the same original-scale target as an absolute-error fit. Controlled variants change grouping, weighting or encoding separately. Only the two original tuned baselines use the earlier validation grid.
+
+**Evidence.** The mixture median reduced MAE by 16.4% on the exposed UCI period and 30.4% on the separately reserved external period relative to seasonal naive. Absolute bias increased on both. On products, several other controls had lower MAE. Country-specific corrections improved the original UK quantile models, while local mixture calibration failed the joint coverage and score criterion. See the [findings](../reports/activity/findings.md) and [protocol](ACTIVITY_PROTOCOL.md). No claim of future UK accuracy, subgroup guarantees, causal effects, savings or stockout detection follows.
+
+## UCI Online Retail II · historical v0.3
 
 **Use.** Offline comparison of six-week forecasts of observed gross positive invoice value in GBP by customer country. A zero may reflect absent records. Read the [data card](RETAIL_DATA.md) and [protocol](RETAIL_PROTOCOL.md) before interpreting scores. No stock, margin, operating schedule or fulfillment data support a purchasing rule or an estimate of business value.
 

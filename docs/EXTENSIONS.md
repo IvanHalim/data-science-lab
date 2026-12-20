@@ -1,6 +1,6 @@
-# Experiments beyond v0.3
+# Experiments beyond v0.4
 
-The [real study](../reports/retail/findings.md) exposed this final period. A new study could examine a hurdle model, series-specific scaling or a longer seasonal baseline after reserving new observations. Check whether the fitted median differentiates high-value series and whether interval coverage persists on positive days. Compare the existing 7/14/28-day resamples across additional assessment origins before making stronger claims.
+Both assessment blocks in the [activity study](../reports/activity/findings.md) are now exposed. Reserve later observations or a new panel before designing another confirmation test. A useful next question is whether residual spread varies by series or lead enough to explain the very wide UK mixture bands. Estimate alternative scales on development data only. Compare tail misses and interval score on matched dates, retaining the current model and seasonal naive. More assessment origins are needed to distinguish drift from stable differences.
 
 ## Further store investigations
 

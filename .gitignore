@@ -19,3 +19,5 @@ Data_Science_Lab_v*.zip
 kaggle.json
 !reports/retail/
 data/derived/
+!reports/activity/
+!reports/external/

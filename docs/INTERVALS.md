@@ -1,5 +1,15 @@
 # Quantiles, calibration and drift
 
+## v0.4 · a mass at zero and local calibration
+
+Let p be the probability of activity. Let G be the CDF of a positive lognormal with log location μ and scale σ, or a point mass at exp(μ) for σ = 0. Below zero F is zero. For nonnegative y, F(y) = 1 − p + p G(y). The mean is p exp(μ + σ²/2). The unconditional inverse at q is zero through the mass 1 − p. Above it, use the positive inverse at (q − (1 − p)) / p. At p = 0 every quantile is zero. At p = 1 positive quantile levels use G directly. The lognormal upper endpoint is unbounded for positive scale.
+
+For example, with p = 0.25 and a positive value fixed at £100, the mean is £25, the median is £0 and the 95th percentile is £100. See [the worked lesson](../notebooks/14_activity_and_value.ipynb). The combined median is scored on every day. Conditional value error is a separate positive-day diagnostic. Reliability bins are left-closed in steps of 0.2 with 1 included in the last bin.
+
+For both direct quantile populations and the mixture, store the original 5th, 50th and 95th percentiles. Sort triples before interval scoring and count crossings. The point control keeps the originally fitted median. For each calibration row compute max(0, lower − observation, observation − upper). Widen by the one-based order statistic at ceil(0.90 × (n + 1)), clipping the new lower endpoint at zero. Pooled support needs a feasible rank. Local support also needs 30 distinct dates. Missing, undersized or rank-infeasible groups use the pool. If the pooled rank is infeasible, scoring stops. Every route depends only on information available at issuance.
+
+The full calibration block yields rank 379 over 420 rows and rank 39 within a series over 42 dates. These rows are dependent. A 90% marginal target gives no exact subgroup, simultaneous trajectory or future guarantee. Evaluate inclusive coverage alongside mean width, tail misses, pinball losses and interval score. Widening cannot reduce overcoverage. [Chapter 15](../notebooks/15_country_calibration.ipynb) reconstructs the UK corrections, including a sparse fallback example.
+
 ## Why the training population matters
 
 Take five equally likely outcomes, £0, £10, £20, £30 and £40. The 10th percentile is the smallest value whose cumulative probability reaches 0.10. The mass at £0 is 20%, so this quantile is £0. Remove zeros and the conditional 10th percentile is £10. Clipping the latter at zero still gives £10. A nonnegative output constraint cannot identify the probability of no recorded activity.

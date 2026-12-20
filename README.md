@@ -1,10 +1,59 @@
-# Data Science Lab · v0.3
+# Data Science Lab · v0.4
 
-**Can a six-week forecast handle both quiet days and large invoices?** This CPU study forecasts daily gross positive invoiced value in GBP by customer country. It uses [Daqing Chen’s Online Retail II](https://doi.org/10.24432/C5CG6D), UCI Machine Learning Repository (2012), adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [data card](docs/RETAIL_DATA.md) records the source, filtering, calendar assumptions and changes. Real Rossmann performance remains unmeasured.
+**Does a zero forecast mean a quiet day or a model that stopped learning?** This lab revisits a six-week forecast that gave every country a zero median. It separates the probability of activity from the size of a positive observation and tests whether country-specific intervals help when pooled coverage hides large misses.
 
-[Findings](reports/retail/findings.md) · [Offline report](reports/retail/report.html) · [Study protocol](docs/RETAIL_PROTOCOL.md) · [14 executed notebooks](notebooks/README.md) · [Verification](VALIDATION.md)
+[Findings](reports/activity/findings.md) · [UCI report](reports/activity/report.html) · [External report](reports/external/report.html) · [Locked protocol](docs/ACTIVITY_PROTOCOL.md) · [16 executed notebooks](notebooks/README.md) · [Verification](VALIDATION.md)
 
-## What the real forecasts showed
+## What changed?
+
+| Question | Evidence |
+| --- | --- |
+| Why were all the medians zero? | The pooled 0.5 quantile booster started at zero and all 80 trees produced zero leaf updates. The country codes were present. Re-encoding or changing repeated-label weights alone left all 420 medians at zero. |
+| Did the mixture beat seasonal naive? | On the **exposed** UCI period, MAE fell from £2,458.46 to £2,055.15 per country-day. Positive-day error fell too. Absolute bias grew. Separate country medians improved on the pooled median but scored £2,876.19. |
+| Did local calibration help? | For the original nonnegative UK forecasts, coverage rose from 35.7% to 78.6% and interval score fell by more than half, with wider intervals. The already-wide UK mixture intervals covered every day under both policies. |
+| Did the findings transfer? | A reserved **external** panel of ten retail products showed a 30.4% reduction in mixture median MAE versus seasonal naive. Bias worsened and several simpler controls did better. Per-product calibration increased width and interval score at unchanged coverage. |
+
+All 2011 UCI experiments in v0.4 are retrospective. The October–December block informed this redesign. The separate [Zenodo panel](docs/EXTERNAL_DATA.md) uses anonymized, potentially transformed product quantities on shifted dates. It provides one transfer test. Future UK accuracy remains unconfirmed.
+
+## Start offline
+
+Open either HTML report locally or read [chapter 14](notebooks/14_activity_and_value.ipynb) and [chapter 15](notebooks/15_country_calibration.ipynb). To reconstruct all 14 score and interval tables per panel from saved forecasts, use Python 3.11 or 3.12 from the project root. The commands below use a Unix shell. Choose new or empty output directories.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+ds-lab rescore --data reports/activity --output reports/replay-activity
+ds-lab rescore --data reports/external --output reports/replay-external
+ds-lab rescore --data reports/retail --output reports/replay-retail
+```
+
+No source downloads, model binaries or workbook reader are needed for replay. Input and output digests are checked. See the [report guide](reports/README.md) for keys, units, model identities and audit files.
+
+## Refit the recorded studies
+
+Source acquisition and fitting are optional. Skip acquisition and preparation where verified inputs are already present. The UCI workbook needs the retail extra. The [external archive](https://zenodo.org/records/19680571) uses the base dependencies. Both sources are publicly accessible.
+
+```bash
+python -m pip install -e '.[retail]'
+ds-lab acquire-retail --output data/raw/uci
+ds-lab prepare-retail --data data/raw/uci --output data/derived/uci
+ds-lab study --source activity --data data/derived/uci --config configs/activity_quick.json --output reports/check-activity
+ds-lab study --source activity --data data/derived/uci --config configs/activity_full.json --output reports/my-activity
+ds-lab acquire-external --output data/raw/zenodo
+ds-lab prepare-external --data data/raw/zenodo --output data/derived/zenodo
+ds-lab study --source external --data data/derived/zenodo --config configs/activity_full.json --output reports/my-external
+```
+
+The [quick profile](configs/activity_quick.json) checks the workflow. The [full profile](configs/activity_full.json) uses one thread, seed 42, four development assessments, six candidates for the two tuned controls and at most 12,000 training keys per fit. A repeat of either period checks reproducibility. Both assessment periods are now known. Review the [origin rules](docs/ORIGINS.md), [intervals](docs/INTERVALS.md) and [model card](docs/MODEL_CARD.md) before extending the design.
+
+The UCI study adapts [Daqing Chen's Online Retail II](https://doi.org/10.24432/C5CG6D), UCI Machine Learning Repository (2012), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The external study adapts [Brueggenolte et al., A Sales Dataset – Retail](https://doi.org/10.5281/zenodo.19680571), Zenodo (2026), CC0 1.0. The lab filters and aggregates records and adds forecasts, scores and graphics. See the [UCI](docs/RETAIL_DATA.md) and [product](docs/EXTERNAL_DATA.md) data cards for attribution and limitations. Raw sources and complete daily panels remain local.
+
+## Historical UCI study · v0.3
+
+[Original findings](reports/retail/findings.md) · [Original report](reports/retail/report.html) · [Original protocol](docs/RETAIL_PROTOCOL.md)
+
+The following figures describe the original evaluation before it informed v0.4. They retain their historical meaning.
 
 The study chose ten countries using activity only through November 2010. The final issue on 27 October 2011 covered the next 42 days. Each forecast used the same information cutoff. Of 420 country-days, 239 had no qualifying transactions. Treating them as £0 measures recorded activity and assumes a complete feed.
 
@@ -19,7 +68,7 @@ Seasonal naive had the lowest pooled MAE. Removing the UK, which accounted for 9
 
 For nominal 90% intervals, including zeros increased calibrated coverage from 82.4% to 88.8%. It also **worsened interval score**. All 239 zeros were covered, but only 134 of 181 positive outcomes and 15 of 42 UK days were covered. One final period cannot establish stable accuracy or coverage. [Notebook 13](notebooks/13_zero_outcomes.ipynb) explains why.
 
-## Read, replay or fit
+### Replay or refit v0.3
 
 Open the bundled HTML locally with no installation. To recompute all seven scoring tables without a download or training, use Python 3.11 or 3.12 from the checkout or extracted ZIP. The following commands use a Unix shell. On Windows activate with `.venv\Scripts\Activate.ps1`.
 
@@ -135,7 +184,7 @@ Each study writes only the tables for the requested tasks. [Reports guide](repor
 
 ## Learn and verify
 
-Start `python -m jupyterlab` and follow the [notebook guide](notebooks/README.md). Chapters 00–07 rehearse the original process on earlier dates. Chapters 08–11 cover paired comparisons, nested search, calibration and distribution shifts. Chapters 12–13 use the recorded Online Retail II results offline. For external store data in chapters 00–11 set `DSLAB_DATA_DIR` explicitly. Notebook runs use at most 12 stores and overwrite saved outputs.
+Start `python -m jupyterlab` and follow the [notebook guide](notebooks/README.md). Chapters 00–07 rehearse the original process on earlier dates. Chapters 08–11 cover paired comparisons, nested search, calibration and distribution shifts. Chapters 12–13 use the original Online Retail II evidence. Chapters 14–15 revisit the exposed period with activity, conditional value and country calibration. For external store data in chapters 00–11 set `DSLAB_DATA_DIR` explicitly. Notebook runs use at most 12 stores and overwrite saved outputs.
 
 ```bash
 python -m pytest -q

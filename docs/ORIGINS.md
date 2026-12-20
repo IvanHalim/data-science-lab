@@ -1,5 +1,13 @@
 # What can the model know on the day a forecast is issued?
 
+## v0.4 two-part and direct forecasts
+
+Use the [locked schedule](ACTIVITY_PROTOCOL.md). The same origin-safe design works for customer countries and anonymized products. Series identity, deterministic calendar, lead and historical values through the example origin are allowed. Operational status remains unknown. No invoice counts, quality flags, realized activity or future quantities enter the design. A missing qualifying line gives zero observed value under the complete-feed assumption.
+
+Each development point issue refits using labels through that issue. Its interval comparison freezes a different fit one horizon earlier, calibrates for 42 days, then updates history at issue. The last point comparison shares the frozen fit with the last interval comparison. The seasonal and mean references update their histories through issue. Refitting any learned component restarts calibration.
+
+Training designs are cached by history through the cutoff, population, configuration, source revision, cohort, protocol, software and feature contract. Only the historical design is reused. The two-part model fits the classifier on all eligible keys then fits positive value on the positive subset of those same keys. A separate diagnostic divides each key weight by the number of sampled representations of its series-date label and renormalizes the mean weight to one.
+
 ## v0.3 country series
 
 The [UCI study](RETAIL_PROTOCOL.md) shares the forecast keys, calendar features, pooled origins, exact history windows and fit cutoffs below. Internally Store equals the country label. `retail_design` uses country as a categorical input for both estimators. Only deterministic calendar fields, lead and historical summaries enter alongside it. The calendar control drops every history field. Replacing future invoice fields, quality flags or amounts cannot change this design. No known-closure rule applies to UCI.

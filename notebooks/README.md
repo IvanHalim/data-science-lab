@@ -2,9 +2,34 @@
 
 Each notebook starts independently. Run the cells from the top with the
 project environment selected. Chapters 00–11 use **synthetic sales** by
-default. Chapters 12–13 combine small, explicitly synthetic exercises with
+default. Chapters 12–15 combine small, explicitly synthetic exercises with
 **recorded real forecasts** from UCI Online Retail II. No chapter needs a
 download or a competition account after installation.
+
+## Activity and country-level uncertainty
+
+The v0.4 case revisits the failures in [chapter 13](13_zero_outcomes.ipynb).
+The block **28 October–8 December 2011 is exposed** because its outcomes
+informed the redesign. The v0.3 record keeps its original interpretation.
+All v0.4 comparisons on these UCI observations are retrospective. A repeat
+fit on the same dates gives no independent confirmation.
+
+| Notebook | Question |
+| --- | --- |
+| [14 · Activity and positive value](14_activity_and_value.ipynb) | Why did a pooled median model predict zero everywhere? When should a two-part model predict zero? |
+| [15 · Country-level calibration](15_country_calibration.ipynb) | Can a country correction reduce the UK's upper misses without making every interval wider? |
+
+Both notebooks read the [recorded forecasts](../reports/activity/) offline.
+They check artifacts and run small synthetic examples. Chapter 14 also
+fits models on a toy panel. For the complete measured comparison, read the
+[protocol](../docs/ACTIVITY_PROTOCOL.md) and [findings](../reports/activity/findings.md).
+To rescore the forecasts, run the first command. To refit on the same
+observations, use the second after [preparing the source](#real-transactions).
+
+```bash
+ds-lab rescore --data reports/activity --output reports/replay-activity
+ds-lab study --source activity --config configs/activity_full.json --data data/derived/uci --output reports/my-activity
+```
 
 ## Real transactions
 

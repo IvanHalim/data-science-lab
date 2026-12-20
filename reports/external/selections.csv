@@ -1,0 +1,11 @@
+search,candidate,recipe,family,mae,params,selected_overall,last_validation
+outer_1,c004,ridge_tuned,ridge,207057.01441866762,"{""alpha"":200.0}",False,2017-04-23
+outer_1,c005,boost_tuned,hist_boosting,182406.4899966364,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2017-04-23
+outer_2,c001,ridge_tuned,ridge,183022.82683087065,"{""alpha"":80.0}",False,2017-06-04
+outer_2,c005,boost_tuned,hist_boosting,156242.5466242003,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2017-06-04
+outer_3,c000,ridge_tuned,ridge,142009.99988952818,"{""alpha"":2.0}",False,2017-07-16
+outer_3,c005,boost_tuned,hist_boosting,137782.19082012604,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2017-07-16
+outer_4,c000,ridge_tuned,ridge,127623.92432713708,"{""alpha"":2.0}",False,2017-08-27
+outer_4,c005,boost_tuned,hist_boosting,124856.13916130067,"{""learning_rate"":0.04,""max_iter"":80,""max_leaf_nodes"":31}",True,2017-08-27
+selection,c001,ridge_tuned,ridge,134038.05896256544,"{""alpha"":80.0}",False,2017-10-08
+selection,c003,boost_tuned,hist_boosting,130197.38667613172,"{""learning_rate"":0.07,""max_iter"":80,""max_leaf_nodes"":19}",True,2017-10-08

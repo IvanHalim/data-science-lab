@@ -27,7 +27,9 @@ def main(argv=None):
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--scenario", choices=["legacy", "stress"], default="legacy")
     study = sub.add_parser("study", help="Run the temporal study or selected investigations")
-    study.add_argument("--source", choices=("stores", "retail"), default="stores")
+    study.add_argument(
+        "--source", choices=("stores", "retail", "activity", "external"), default="stores"
+    )
     study.add_argument("--data", type=Path)
     study.add_argument("--config", type=Path)
     study.add_argument("--output", type=Path, required=True, help="New or empty directory")
@@ -36,9 +38,12 @@ def main(argv=None):
         "acquire-retail", help="Download the pinned UCI Online Retail II archive"
     )
     acquire.add_argument("--output", type=Path, required=True)
+    external = sub.add_parser("acquire-external", help="Download the pinned Zenodo product archive")
+    external.add_argument("--output", type=Path, required=True)
     for command, help_text in (
+        ("prepare-external", "Aggregate the Zenodo product panel"),
         ("prepare-retail", "Audit and aggregate the complete UCI workbook"),
-        ("rescore", "Verify and rescore saved UCI forecasts offline"),
+        ("rescore", "Verify and rescore saved forecasts offline"),
     ):
         action = sub.add_parser(command, help=help_text)
         action.add_argument("--data", type=Path, required=True)
@@ -49,7 +54,7 @@ def main(argv=None):
     run.add_argument("--config", type=Path)
     audit = sub.add_parser("audit", help="Validate the CSV contract and print a quality report")
     audit.add_argument("--data", type=Path, required=True)
-    audit.add_argument("--source", choices=("stores", "retail"), default="stores")
+    audit.add_argument("--source", choices=("stores", "retail", "external"), default="stores")
     predict = sub.add_parser("predict", help="Predict from a trusted local saved artifact")
     predict.add_argument("--artifact", type=Path, required=True)
     predict.add_argument(
@@ -72,6 +77,15 @@ def main(argv=None):
                 else prepare(args.data, args.output)
             )
             print(json.dumps(record, indent=2))
+        elif args.command in ("acquire-external", "prepare-external"):
+            from .external_data import acquire_external, prepare_external
+
+            record = (
+                acquire_external(args.output)
+                if args.command == "acquire-external"
+                else prepare_external(args.data, args.output)
+            )
+            print(json.dumps(record, indent=2))
         elif args.command == "rescore":
             from .retail_run import rescore
 
@@ -83,23 +97,41 @@ def main(argv=None):
                 )
             print(f"All {len(replay['identical'])} tables matched in {args.output}")
         elif args.command == "study":
-            cfg = StudyConfig.from_json(args.config) if args.config else StudyConfig()
-            if args.source == "retail":
+            if args.source in ("activity", "external"):
+                from .activity_run import run_activity
+                from .activity_study import ActivityConfig
+
+                if args.data is None or args.tasks or not args.config:
+                    raise ValueError(
+                        "Specify --data, --config and omit --tasks for activity studies"
+                    )
+                manifest = run_activity(
+                    args.data,
+                    args.output,
+                    ActivityConfig.from_json(args.config),
+                    external=args.source == "external",
+                )
+            elif args.source == "retail":
                 from .retail_run import run_retail
 
                 if args.data is None or args.tasks or not args.config:
                     raise ValueError(
                         "Specify --data, --config and omit --tasks for the retail study"
                     )
-                manifest = run_retail(args.data, args.output, cfg)
+                manifest = run_retail(args.data, args.output, StudyConfig.from_json(args.config))
             else:
+                cfg = StudyConfig.from_json(args.config) if args.config else StudyConfig()
                 manifest = run_study(
                     args.data or Path("data/demo"), args.output, cfg, tasks=args.tasks or TASKS
                 )
             print(f"{manifest['source']} | {manifest['elapsed_seconds']:.1f}s")
             print(f"Report: {args.output / 'report.html'}")
         elif args.command == "audit":
-            if args.source == "retail":
+            if args.source == "external":
+                from .external_data import load_external
+
+                print(json.dumps(load_external(args.data)[1], indent=2))
+            elif args.source == "retail":
                 from .retail_data import load_retail
 
                 print(json.dumps(load_retail(args.data)[1], indent=2))

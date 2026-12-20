@@ -1,5 +1,24 @@
 # Reading the reports
 
+## Activity and positive value · v0.4
+
+[Read the comparison](activity/findings.md) or open the [UCI](activity/report.html) and [external](external/report.html) reports offline. Each directory is a complete run. Compare recipes within a panel. The UCI block was already exposed. The separate product block was reserved in the [protocol](../docs/ACTIVITY_PROTOCOL.md) and has now been used once.
+
+The key inside a recipe is `forecast_origin`, the series identifier and `horizon_day`. In `activity/`, `Country` identifies a customer market and `Sales` is daily gross positive invoiced GBP. In `external/`, `Product` identifies X7 and `Sales` is reported PC-scale quantity. The shared feature design uses Country internally as a series alias. Dates are daily, with no updates inside the 42-day horizon.
+
+| File | Contents |
+| --- | --- |
+| `data_audit.json`, `run_manifest.json`, `config.json`, `splits.csv` | Source, protocol, cohort, software and code hashes, selection constraints, training populations, fit identities, feature names, resource use and temporal cutoffs. |
+| `trials.csv`, `selections.csv`, `fits.csv` | Earlier validation losses, selected parameters, fit attempts and costs. The two components have separate IDs joined by + in mixture rows. Quantile IDs are low, median and high in order. |
+| `diagnosis.csv`, `series_models.csv` | Pre-clipping counts, tree and encoding diagnostics, weights, distinct labels and the mapping from a joint forecast ID to each series fit. A fit shared across issues can appear twice in the diagnosis. Sum costs only in fits and trials. |
+| `predictions.csv`, `point_components.csv` | Fourteen point recipes and the matching activity probabilities, lognormal locations and scales, medians and means. Rolling points fit at their own origins. |
+| `distributions.csv`, `rolling_distributions.csv` | Original triples, mixture parameters and observed outcomes. Group rolling pairs by assessment_origin first. Each pair freezes all model parameters at the earlier issue. |
+| `pooled.csv`, `scores.csv`, `slices.csv`, `paired.csv` | All-day, per-issue, subgroup and development resampling scores. Negative MAE differences favor the first recipe. WAPE uses summed absolute error over observed value. A zero denominator leaves a blank. |
+| `bounds.csv`, `corrections.csv`, `interval_metrics.csv` | Ordered raw triples, pooled and local endpoints, rank, source dates, support, correction ID, fallback reason, coverage, width, misses, pinball losses and interval score. |
+| `components.csv`, `reliability.csv` | Brier loss, predicted and observed activity, positive-support diagnostics and bin counts for the frozen mixture. Small groups retain counts with blank estimates. |
+
+Each of the last five interval and component files also has a `rolling_` version for the earlier pairs. `ds-lab rescore` validates the four issued forecast files, reconstructs mixture summaries, checks matched keys and rebuilds the 14 scoring files. It writes a separate replay manifest and reports any byte differences. The release manifest also hashes the narrative findings. Use the exact [reproduction commands](../README.md#start-offline).
+
 ## Online Retail II · v0.3
 
 Start with the [case findings](retail/findings.md) or open the [HTML report](retail/report.html) locally. The [protocol](../docs/RETAIL_PROTOCOL.md) fixes the target, cohort, score and comparison rules. The [data card](../docs/RETAIL_DATA.md) includes credit and transformations of Chen's Online Retail II, UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

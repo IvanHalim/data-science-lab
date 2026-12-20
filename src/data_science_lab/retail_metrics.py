@@ -182,7 +182,7 @@ def _draw_blocks(days, length, seed, replicates=500):
     return (starts[:, :, None] + np.arange(length)).reshape(replicates, -1)[:, :days]
 
 
-def _paired(dev, seed):
+def _paired(dev, seed, extra=()):
     # A complete panel with equal row weights lets us average over all countries
     # *before* sampling dates. One draw then applies to every recipe and country.
     daily = dev.groupby(["target_date", "recipe"]).absolute_error.mean().unstack()
@@ -191,6 +191,7 @@ def _paired(dev, seed):
     if {"ridge_nonnegative", "ridge_positive"}.issubset(daily):
         comparisons.append(("ridge_nonnegative", "ridge_positive"))
     records = []
+    comparisons.extend(extra)
     for length in (7, 14, 28):
         sparse = origins < 2 or len(daily) < 2 * length
         draws = None if sparse else _draw_blocks(len(daily), length, seed)

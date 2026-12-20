@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+
+- Reproduce the zero median, trace its tree updates and compare encoding, label weighting, per-series fits and log-scale controls on matched keys.
+- Fit a two-part activity and lognormal value distribution. Record component fits and compare pooled and local finite-rank calibration across frozen forecast pairs.
+- Add bounded quick and full profiles, two offline lessons, report pages, forecast-only replay and a separately reserved external product assessment. Preserve all historical report artifacts.
+- Document the [measured tradeoffs](reports/activity/findings.md). MAE improved against seasonal naive while bias worsened. Local calibration helped the UK quantile controls and failed the mixture improvement rule.
+
 ## 0.3.0 — 2026-12-20
 
 - Added explicit acquisition and full-sheet preparation for UCI Online Retail II, a frozen country cohort, an availability contract and a public-data study through the existing CLI.

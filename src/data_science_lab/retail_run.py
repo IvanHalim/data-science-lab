@@ -125,6 +125,10 @@ def rescore(directory, destination):
     """Reconstruct all metric tables and interval endpoints, checking the saved evidence."""
     source = Path(directory)
     manifest = json.loads((source / "run_manifest.json").read_text())
+    if manifest.get("experiment") == "activity":
+        from .activity_run import replay_activity
+
+        return replay_activity(source, destination, manifest)
     if manifest.get("status") != "complete" or manifest.get("experiment") != "retail":
         raise ValueError("Need a completed retail study")
     inputs = ["config.json", "predictions.csv", "quantiles.csv"]

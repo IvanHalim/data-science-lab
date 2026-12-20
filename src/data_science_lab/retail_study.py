@@ -70,6 +70,9 @@ class RetailStudy:
         self.training, self.trials, self.selections, self.fits = [], [], [], []
         self.feature_seconds = 0.0
 
+    def training_matrix(self, examples, history, key):
+        return retail_design(examples, history, self.cfg.horizon_days)
+
     def training_data(self, cutoff, population):
         start = perf_counter()
         cfg = self.cfg
@@ -86,7 +89,7 @@ class RetailStudy:
                 seed=cfg.seed,
                 population=population,
             )
-            x = retail_design(examples, history, cfg.horizon_days)
+            x = self.training_matrix(examples, history, key)
             stats["country_count"] = stats.pop("store_count")
             self.training.append(
                 dict(

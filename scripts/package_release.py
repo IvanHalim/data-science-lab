@@ -1,4 +1,4 @@
-"""Verify historical and UCI evidence and package an explicit allowlist, without Git or a network."""
+"""Verify historical and current evidence and package an explicit allowlist offline."""
 
 import hashlib
 import json
@@ -15,12 +15,17 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-# Retain the original v0.2 reports and their historical source digests verbatim.
+# Historical manifests pin both the original outputs and the source digests at that release.
 HISTORICAL = {
     "demo": "d8a7ab9f00118c2cbc2b1e6cd08f4514f9150c56ae8be95f3e3f865205d4b74a",
     "study": "6e0dd927606256d58522e4b82e8a547121a3e8a1ee1a74155333c2e2a9f39d34",
+    "retail": "fdaed6ff7c63f6ce6274ed918d51073328801fec9b49323940410f80a634763f",
 }
-RETAIL_FILES = {
+PANELS = {
+    "activity": ("exposed", "https://doi.org/10.24432/C5CG6D", "CC BY 4.0"),
+    "external": ("external", "https://doi.org/10.5281/zenodo.19680571", "CC0 1.0"),
+}
+ACTIVITY_FILES = {
     "config.json",
     "data_audit.json",
     "report.html",
@@ -28,21 +33,59 @@ RETAIL_FILES = {
         name + ".csv"
         for name in (
             "bounds",
+            "components",
             "corrections",
+            "diagnosis",
+            "distributions",
             "fits",
             "interval_metrics",
             "paired",
+            "point_components",
             "pooled",
             "predictions",
-            "quantiles",
+            "reliability",
+            "rolling_bounds",
+            "rolling_components",
+            "rolling_corrections",
+            "rolling_distributions",
+            "rolling_interval_metrics",
+            "rolling_reliability",
             "scores",
             "selections",
+            "series_models",
             "slices",
             "splits",
             "trials",
         )
     ),
 }
+
+
+def _check_activity(report, record):
+    evidence, doi, license_name = PANELS[report.name]
+    contract = record["contract"]
+    audit_path = report / "data_audit.json"
+    audit = json.loads(audit_path.read_text())
+    retrieval = audit["retrieval"]
+    if (
+        record["package_version"] != PROJECT["version"]
+        or record["status"] != "complete"
+        or record["experiment"] != "activity"
+        or contract["evidence"] != evidence
+        or contract["protocol_sha256"] != digest(ROOT / "docs/ACTIVITY_PROTOCOL.md")
+        or record["retrieval"] != retrieval
+        or retrieval["license"] != license_name
+        or retrieval["doi"] != doi
+        or contract["source_hash"] != retrieval["archive_sha256"]
+        or record["input_sha256"]["data_audit.json"] != digest(audit_path)
+        or record["input_sha256"]["daily.csv"] != audit["daily_sha256"]
+        or set(record["output_sha256"]) != ACTIVITY_FILES
+        or set(record["code_sha256"])
+        != {p.name for p in (ROOT / "src/data_science_lab").glob("*.py")}
+        or json.loads((report / "config.json").read_text())
+        != json.loads((ROOT / "configs/activity_full.json").read_text())
+    ):
+        raise ValueError(f"Check activity protocol and provenance in {report}")
 
 
 def collect_files():
@@ -71,7 +114,10 @@ def collect_files():
             "configs/study_full.json",
             "configs/retail_quick.json",
             "configs/retail_full.json",
+            "configs/activity_quick.json",
+            "configs/activity_full.json",
             "reports/retail/findings.md",
+            "reports/activity/findings.md",
         )
     ]
     for pattern in (
@@ -82,14 +128,16 @@ def collect_files():
     ):
         files.extend(ROOT.glob(pattern))
     notebooks = sorted(ROOT.glob("notebooks/[0-9][0-9]_*.ipynb"))
-    if [path.name[:2] for path in notebooks] != [f"{i:02}" for i in range(14)]:
-        raise ValueError("Expected walkthroughs 00 through 13")
-    for path in notebooks:
+    if [path.name[:2] for path in notebooks] != [f"{i:02}" for i in range(16)]:
+        raise ValueError("Expected walkthroughs 00 through 15")
+    for index, path in enumerate(notebooks):
         cells = [c for c in json.loads(path.read_text())["cells"] if c["cell_type"] == "code"]
         outputs = [o for c in cells for o in c["outputs"]]
         if not cells or any(c["execution_count"] is None for c in cells):
             raise ValueError(f"Unexecuted code in {path}")
-        marker = "SYNTHETIC DEMO" if int(path.name[:2]) < 12 else "RECORDED UCI"
+        marker = "SYNTHETIC DEMO" if index < 12 else "RECORDED UCI"
+        if index >= 14:
+            marker = "RETROSPECTIVE UCI"
         if marker not in json.dumps(outputs) or any(
             o["output_type"] == "error" or o.get("name") == "stderr" for o in outputs
         ):
@@ -98,30 +146,25 @@ def collect_files():
     demo = ROOT / "data/demo"
     if json.loads((demo / "dataset_info.json").read_text()).get("kind") != "synthetic":
         raise ValueError("Expected synthetic demonstration data")
-    for name in (*HISTORICAL, "retail"):
+    for name in (*HISTORICAL, *PANELS):
         report = ROOT / "reports" / name
         manifest = report / "run_manifest.json"
         record = json.loads(manifest.read_text())
+        evidence = [(report, "output_sha256")]
         if name in HISTORICAL:
-            if digest(manifest) != HISTORICAL[name] or "SYNTHETIC" not in record["source"]:
+            if digest(manifest) != HISTORICAL[name]:
                 raise ValueError(f"Changed historical evidence in {manifest}")
-            inputs = (demo, "input_sha256")
-        else:
-            if (
-                record["package_version"] != PROJECT["version"]
-                or record["status"] != "complete"
-                or record["experiment"] != "retail"
-                or record["retrieval"]["license"] != "CC BY 4.0"
-                or record["retrieval"]["doi"] != "https://doi.org/10.24432/C5CG6D"
-                or set(record["output_sha256"]) != RETAIL_FILES
-                or record["input_sha256"]["data_audit.json"] != digest(report / "data_audit.json")
-                or json.loads((report / "config.json").read_text())
-                != json.loads((ROOT / "configs/retail_full.json").read_text())
+            if name in ("demo", "study"):
+                evidence.append((demo, "input_sha256"))
+            elif json.loads((report / "config.json").read_text()) != json.loads(
+                (ROOT / "configs/retail_full.json").read_text()
             ):
-                raise ValueError(f"Check UCI contract and provenance in {manifest}")
-            inputs = (ROOT / "src/data_science_lab", "code_sha256")
+                raise ValueError("Changed historical retail configuration")
+        else:
+            _check_activity(report, record)
+            evidence.append((ROOT / "src/data_science_lab", "code_sha256"))
         files.append(manifest)
-        for source, key in (inputs, (report, "output_sha256")):
+        for source, key in evidence:
             for filename, expected in record[key].items():
                 path = source / filename
                 if path.name != filename or path.suffix not in {

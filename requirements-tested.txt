@@ -1,4 +1,4 @@
-# Direct packages for v0.3.0 verification on Python 3.12.16 (macOS arm64).
+# Direct packages for v0.4.0 verification on Python 3.12.16 (macOS arm64).
 # Headless notebook execution uses ipykernel. Install .[notebooks] for JupyterLab.
 # This is an environment snapshot, not a full transitive lockfile.
 numpy==2.3.5

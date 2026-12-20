@@ -3,7 +3,11 @@
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+)
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
@@ -14,13 +18,15 @@ from .config import MODEL_NAMES, PARAMETERS, ExperimentConfig
 from .features import CATEGORICAL, make_features
 
 
-def make_pipeline(X, family, params, seed, *, n_jobs=1, quantile=None):
+def make_pipeline(X, family, params, seed, *, n_jobs=1, quantile=None, activity=False):
     """Return a fresh estimator and preprocessing pipeline for one allowed fitting sample."""
     if (
         family not in ("ridge", "random_forest", "hist_boosting")
         or set(params) - PARAMETERS[family]
     ):
         raise ValueError(f"Unsupported family or parameters for {family}: {params}")
+    if activity and (family != "hist_boosting" or quantile is not None):
+        raise ValueError("Activity classification requires a histogram model without a quantile")
     categorical = [c for c in (*CATEGORICAL, "Country") if c in X]
     numeric = [c for c in X if c not in categorical]
     if family in ("ridge", "random_forest"):
@@ -57,14 +63,19 @@ def make_pipeline(X, family, params, seed, *, n_jobs=1, quantile=None):
             l2_regularization=1.0,
         )
         options.update(params)
-        estimator = HistGradientBoostingRegressor(
-            **options,
+        options.update(
             early_stopping=False,
             categorical_features=[False] * len(numeric) + [True] * len(categorical),
             random_state=seed,
-            loss="squared_error" if quantile is None else "quantile",
-            quantile=quantile,
         )
+        if activity:
+            estimator = HistGradientBoostingClassifier(**options, loss="log_loss")
+        else:
+            estimator = HistGradientBoostingRegressor(
+                **options,
+                loss="squared_error" if quantile is None else "quantile",
+                quantile=quantile,
+            )
     prep = ColumnTransformer(
         [("numeric", numeric_pipe, numeric), ("categorical", encoder, categorical)],
         sparse_threshold=0.3 if family == "hist_boosting" else 1.0,
